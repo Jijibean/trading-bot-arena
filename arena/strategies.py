@@ -21,3 +21,14 @@ class MeanReversionParams(RiskParams):
 class BreakoutParams(RiskParams):
     channel: int = Field(40, ge=10, le=300)
     stop_loss_pct: float = Field(2.0, ge=0.1, le=20.0)
+
+
+def momentum(prices, position, state, p: MomentumParams) -> int:
+    if len(prices) <= p.lookback:
+        return 0
+    ret_pct = (prices[-1] / prices[-1 - p.lookback] - 1) * 100
+    if ret_pct > p.threshold_pct:
+        return p.max_position
+    if ret_pct < -p.threshold_pct:
+        return -p.max_position
+    return position
