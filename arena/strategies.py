@@ -65,9 +65,12 @@ def breakout(prices, position, state, p: BreakoutParams) -> int:
         return -p.max_position
     return 0
 
+def buy_and_hold(prices, position, state, p: RiskParams) -> int:
+    return p.max_position
 
 STRATEGIES = {
     "momentum": (MomentumParams, momentum),
     "mean_reversion": (MeanReversionParams, mean_reversion),
     "breakout": (BreakoutParams, breakout),
+    "buy_and_hold": (RiskParams, buy_and_hold),
 }

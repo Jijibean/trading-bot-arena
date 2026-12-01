@@ -31,3 +31,12 @@ def test_mean_reversion_flat_keeps_position():
 def test_mean_reversion_runs_in_backtest():
     result = run_bot(mean_reversion, P, price_path(42))
     assert result["trades"] > 0
+
+
+def test_buy_and_hold_trades_once_and_tracks_market():
+    from arena.strategies import RiskParams, buy_and_hold
+    prices = price_path(42)
+    result = run_bot(buy_and_hold, RiskParams(max_drawdown_pct=100), prices)
+    assert result["trades"] == 1
+    market_move = (prices[-1] - prices[1]) * 100
+    assert abs(result["pnl"] - market_move) < 10
