@@ -32,3 +32,19 @@ def momentum(prices, position, state, p: MomentumParams) -> int:
     if ret_pct < -p.threshold_pct:
         return -p.max_position
     return position
+
+def mean_reversion(prices, position, state, p: MeanReversionParams) -> int:
+    if len(prices) < p.window:
+        return 0
+    window = prices[-p.window:]
+    std = window.std()
+    if std == 0:
+        return position
+    z = (prices[-1] - window.mean()) / std
+    if z > p.entry_z:
+        return -p.max_position
+    if z < -p.entry_z:
+        return p.max_position
+    if abs(z) < p.exit_z:
+        return 0
+    return position
