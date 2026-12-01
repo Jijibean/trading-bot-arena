@@ -26,3 +26,8 @@ def test_run_bot_deterministic():
     prices = price_path(42)
     always_long = lambda *args: 100
     assert run_bot(always_long, MomentumParams(), prices) == run_bot(always_long, MomentumParams(), prices)
+
+def test_price_path_shape():
+    prices = price_path(42)
+    assert len(prices) == 2000
+    assert all(p > 0 for p in prices)
