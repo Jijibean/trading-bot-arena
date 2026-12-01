@@ -48,3 +48,26 @@ def mean_reversion(prices, position, state, p: MeanReversionParams) -> int:
     if abs(z) < p.exit_z:
         return 0
     return position
+
+def breakout(prices, position, state, p: BreakoutParams) -> int:
+    if len(prices) <= p.channel:
+        return 0
+    channel = prices[-p.channel - 1:-1]
+    px = prices[-1]
+    if position != 0:
+        move_pct = (px / state["entry"] - 1) * 100 * np.sign(position)
+        return 0 if move_pct < -p.stop_loss_pct else position
+    if px > channel.max():
+        state["entry"] = px
+        return p.max_position
+    if px < channel.min():
+        state["entry"] = px
+        return -p.max_position
+    return 0
+
+
+STRATEGIES = {
+    "momentum": (MomentumParams, momentum),
+    "mean_reversion": (MeanReversionParams, mean_reversion),
+    "breakout": (BreakoutParams, breakout),
+}
