@@ -1,13 +1,17 @@
 import secrets
+import time
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field, ValidationError
 
 from arena.leaderboard import run_round
+from arena.metrics import record_round
 from arena.strategies import STRATEGIES
 
 app = FastAPI(title="Trading Bot Arena")
+Instrumentator(excluded_handlers=["/metrics", "/healthz"]).instrument(app).expose(app, include_in_schema=False)
 
 
 class Bot(BaseModel):
@@ -38,7 +42,10 @@ def round_(req: RoundRequest):
         # Bots never choose the market: the server draws the seed, then reports it
         # so anyone can replay the exact same round later.
         seed = req.seed if req.seed is not None else secrets.randbelow(1_000_000)
-        return {"seed": seed, "results": run_round(seed, [b.model_dump() for b in req.bots])}
+        started = time.perf_counter()
+        results = run_round(seed, [b.model_dump() for b in req.bots])
+        record_round(results, time.perf_counter() - started)
+        return {"seed": seed, "results": results}
     except (ValueError, ValidationError) as e:
         raise HTTPException(status_code=422, detail=str(e))
 

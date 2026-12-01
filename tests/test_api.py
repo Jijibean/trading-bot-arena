@@ -33,3 +33,11 @@ def test_bad_params_give_422():
 
 def test_home_page_loads():
     assert "Trading Bot Arena" in client.get("/").text
+
+
+def test_metrics_count_rounds():
+    body = {"seed": 1, "bots": [{"name": "a", "strategy": "momentum"}]}
+    client.post("/api/round", json=body)
+    text = client.get("/metrics").text
+    assert "tba_rounds_total" in text
+    assert 'tba_bot_runs_total{strategy="momentum"}' in text

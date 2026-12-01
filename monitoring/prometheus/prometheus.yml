@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: tba
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["tba.internal.agreeableplant-5d836fee.westus2.azurecontainerapps.io"]
