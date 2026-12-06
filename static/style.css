@@ -57,6 +57,7 @@ h3 { font-size: 20px; margin: 0 0 6px; }
 .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; padding: 44px 0 28px; }
 .hero-side { border-left: 1px solid var(--line); padding-left: 32px; min-width: 230px; }
 .hero-side .label { color: var(--muted); font-size: 14px; }
+.next-round { font-size: 14px; margin-top: 12px; font-variant-numeric: tabular-nums; }
 .hero-side .value { font-size: 34px; font-weight: 700; margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
 
 .section { padding: 24px 0; }
@@ -166,6 +167,14 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
   border: 1.5px dashed #3a434e; border-radius: 10px; padding: 26px; text-align: center; color: var(--muted);
   margin: 16px 0 18px;
 }
+label.dropzone { display: block; cursor: pointer; padding: 18px; margin: 4px 0 18px; }
+label.dropzone:hover { border-color: var(--green); color: var(--text); }
+.code-input {
+  width: 100%; min-height: 240px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px; line-height: 1.55; color: var(--text); background: #0d1014; border: 1px solid var(--line);
+  border-radius: 8px; padding: 12px 14px; tab-size: 4;
+}
+.code-input:focus { outline: 2px solid rgba(61, 220, 132, 0.45); outline-offset: 0; border-color: transparent; }
 .result-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
 .stat { background: #0d1014; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }

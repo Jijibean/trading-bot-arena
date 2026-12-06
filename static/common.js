@@ -14,6 +14,11 @@ const STRATEGY_INFO = {
     desc: "Waits for the price to escape its recent high-low range, then rides the move with a stop loss.",
     key: "channel",
   },
+  custom: {
+    label: "Custom code",
+    desc: "An uploaded Python bot, run in a sandbox.",
+    key: null,
+  },
   buy_and_hold: {
     label: "Buy and hold",
     desc: "Buys on the first tick and never sells. The benchmark every bot should beat.",
@@ -62,6 +67,7 @@ function deleteBot(id) { return api("DELETE", `/api/bots/${id}`); }
 
 function listRounds() { return api("GET", "/api/rounds"); }
 function getRound(id) { return api("GET", `/api/rounds/${id}`); }
+function getSchedule() { return api("GET", "/api/schedule"); }
 function getStrategies() { return api("GET", "/api/strategies"); }
 
 function pct(x) { return (x >= 0 ? "+" : "") + x.toFixed(2) + "%"; }

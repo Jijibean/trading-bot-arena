@@ -58,18 +58,35 @@
       <div class="card">
         <div class="card-head">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
-          <div><h2>Upload a Bot <span class="tag">Coming soon</span></h2><p>Write your own Python file with a <span class="mono">decide</span> function. It will run in a locked-down sandbox.</p></div>
+          <div><h2>Upload a Bot</h2><p>Write your own Python <span class="mono">decide</span> function. It runs in a locked-down sandbox with no network or files.</p></div>
         </div>
-        <div class="code">
-<span class="kw">def</span> <span class="fn">decide</span>(prices, position, state):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="st">"""Return the number of shares to hold (negative = short)."""</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> 0
-        </div>
-        <div class="dropzone">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2" stroke-linecap="round"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-          <div>Uploads open once the sandbox is ready.</div>
-        </div>
-        <button class="btn block" disabled>Upload a Bot</button>
+
+        <form id="uploader" autocomplete="off">
+          <div class="field-row">
+            <div class="field"><label for="up-name">Bot name</label><input id="up-name" type="text" maxlength="40" placeholder="MyCodeBot" required></div>
+            <div class="field"><label for="up-owner">Your name</label><input id="up-owner" type="text" maxlength="40" placeholder="evan"></div>
+          </div>
+          <div class="field">
+            <label for="code">Your code</label>
+            <textarea id="code" class="code-input" spellcheck="false"></textarea>
+            <div class="help">Each tick, <span class="mono">decide</span> gets the prices so far (a list), your current position, and a <span class="mono">state</span> dict to remember things in. Return how many shares to hold: positive is long, negative is short, 0 is flat. You can import <span class="mono">math</span> and <span class="mono">statistics</span>. Each run has a 5 second limit.</div>
+          </div>
+          <label class="dropzone" for="code-file">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2" stroke-linecap="round"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <div id="file-label">Choose a .py file, or edit the code above</div>
+            <input id="code-file" type="file" accept=".py,text/x-python,text/plain" hidden>
+          </label>
+          <div class="field-row">
+            <div class="field"><label for="up-position">Position size (shares)</label><input id="up-position" type="number" min="1" max="1000" step="1" value="100"></div>
+            <div class="field"><label for="up-risk">Risk limit (%)</label><input id="up-risk" type="number" min="1" max="100" step="0.5" value="20"></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="up-test">Test on practice market</button>
+            <button type="submit" class="btn primary">Upload to Arena &rarr;</button>
+          </div>
+          <p class="error" id="up-error"></p>
+          <p class="ok" id="up-ok" hidden></p>
+        </form>
 
         <h3 style="margin-top:28px">Bots in the Arena</h3>
         <p class="muted" style="font-size:14px;margin:0 0 6px">Saved on the server. Every bot here plays in each Arena round.</p>

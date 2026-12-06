@@ -4,6 +4,10 @@ const runBtn = document.getElementById("run");
 const marketSvg = document.getElementById("market");
 const historyEl = document.getElementById("history");
 let currentId = null;
+let latestId = null;
+let nextRoundAt = null;
+let checking = false;
+const nextEl = document.getElementById("next-round");
 const HOUSE_COUNT = 4;
 
 function settingsText(bot) {
@@ -14,7 +18,9 @@ function settingsText(bot) {
 
 function row(bot, rank) {
   const rankCell = rank <= 3 ? `<span class="rank-${rank}">${rank}</span>` : rank;
-  const halted = bot.halted ? `<span class="tag red" title="Hit its risk limit and was stopped">Halted</span>` : "";
+  const halted = bot.error
+    ? `<span class="tag red" title="${esc(bot.error)}">Crashed</span>`
+    : bot.halted ? `<span class="tag red" title="Hit its risk limit and was stopped">Halted</span>` : "";
   return `
     <tr class="bot-row">
       <td>${rankCell}</td>
@@ -29,6 +35,7 @@ function row(bot, rank) {
     <tr class="details" hidden><td></td><td colspan="7">
       ${esc(STRATEGY_INFO[bot.strategy] ? STRATEGY_INFO[bot.strategy].desc : "")}<br>
       <span class="mono">${esc(settingsText(bot))}</span>
+      ${bot.error ? `<br><span class="neg">${esc(bot.error)}</span>` : ""}
     </td></tr>`;
 }
 
@@ -86,6 +93,7 @@ async function renderHistory() {
         <td class="num ${signClass(r.market_return_pct)}">${pct(r.market_return_pct)}</td>
       </tr>`).join("")
     : `<tr><td colspan="6" class="empty">No rounds yet.</td></tr>`;
+  latestId = rounds.length ? rounds[0].id : null;
   markActive();
   return rounds;
 }
@@ -113,6 +121,43 @@ function openRound(id) {
   return guard(async () => showRound(await getRound(id)));
 }
 
+async function loadSchedule() {
+  try {
+    const s = await getSchedule();
+    nextRoundAt = s.seconds_left === null ? null : Date.now() + s.seconds_left * 1000;
+  } catch {
+    nextRoundAt = null;
+  }
+  tick();
+}
+
+async function checkForNewRound() {
+  const wasOnLatest = currentId === latestId;
+  try {
+    const rounds = await renderHistory();
+    if (rounds.length && wasOnLatest && rounds[0].id !== currentId) await openRound(rounds[0].id);
+  } catch {}
+  await loadSchedule();
+  checking = false;
+}
+
+function tick() {
+  if (nextRoundAt === null) {
+    nextEl.textContent = "";
+    return;
+  }
+  const left = Math.max(0, Math.round((nextRoundAt - Date.now()) / 1000));
+  const m = Math.floor(left / 60);
+  const s = String(left % 60).padStart(2, "0");
+  nextEl.textContent = left > 0 ? `Next round in ${m}:${s}` : "Next round starting…";
+  if (left === 0 && !checking) {
+    checking = true;
+    setTimeout(checkForNewRound, 1500);
+  }
+}
+
+setInterval(tick, 1000);
+
 async function start() {
   const wanted = new URLSearchParams(location.search).get("round");
   const rounds = await renderHistory().catch(() => []);
@@ -135,4 +180,4 @@ boardEl.addEventListener("click", e => {
 });
 
 runBtn.addEventListener("click", play);
-start();
+start().then(loadSchedule);

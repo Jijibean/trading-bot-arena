@@ -1,5 +1,6 @@
 from .simulator import price_path, run_bot
-from .strategies import STRATEGIES
+from .sandbox import SandboxError, run_bot_code
+from .strategies import STRATEGIES, RiskParams
 
 HOUSE_BOTS = [
     {"name": "HouseMomentum", "owner": "arena", "strategy": "momentum", "params": {}},
@@ -10,13 +11,19 @@ HOUSE_BOTS = [
 
 
 def validate_params(strategy: str, raw_params: dict) -> dict:
+    if strategy == "custom":
+        return RiskParams(**raw_params).model_dump()
     if strategy not in STRATEGIES:
         raise ValueError(f"Unknown strategy: {strategy}")
     params_cls, _ = STRATEGIES[strategy]
     return params_cls(**raw_params).model_dump()
 
 
-def backtest(strategy: str, raw_params: dict, prices) -> dict:
+def backtest(strategy: str, raw_params: dict, prices, code: str | None = None) -> dict:
+    if strategy == "custom":
+        params = RiskParams(**raw_params)
+        targets = run_bot_code(code or "", prices, params.max_position)
+        return run_bot(lambda seen, position, state, p: targets[len(seen) - 1], params, prices)
     if strategy not in STRATEGIES:
         raise ValueError(f"Unknown strategy: {strategy}")
     params_cls, decide = STRATEGIES[strategy]
@@ -24,19 +31,35 @@ def backtest(strategy: str, raw_params: dict, prices) -> dict:
     return run_bot(decide, params, prices)
 
 
+def failed_result(error: str) -> dict:
+    return {
+        "pnl": 0.0,
+        "return_pct": 0.0,
+        "sharpe": 0.0,
+        "max_drawdown_pct": 0.0,
+        "trades": 0,
+        "halted": False,
+        "error": error,
+    }
+
+
 def run_round(seed: int, bots: list[dict]) -> list[dict]:
     prices = price_path(seed)
     results = []
     for bot in bots:
-        result = backtest(bot["strategy"], bot.get("params", {}), prices)
+        params = bot.get("params") or {}
+        try:
+            result = backtest(bot["strategy"], params, prices, bot.get("code"))
+        except SandboxError as e:
+            result = failed_result(str(e))
         results.append({
             "name": bot["name"],
             "owner": bot.get("owner", ""),
             "strategy": bot["strategy"],
-            "params": validate_params(bot["strategy"], bot.get("params", {})),
+            "params": validate_params(bot["strategy"], params),
             **result,
         })
-    results.sort(key=lambda r: r["sharpe"], reverse=True)
+    results.sort(key=lambda r: ("error" in r, -r["sharpe"]))
     for rank, r in enumerate(results, start=1):
         r["rank"] = rank
     return results

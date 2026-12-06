@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, String, create_engine, func, select
+from sqlalchemy import JSON, DateTime, String, Text, create_engine, func, inspect, select, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 
@@ -17,12 +17,13 @@ class BotRow(Base):
     owner: Mapped[str] = mapped_column(String(40), default="")
     strategy: Mapped[str] = mapped_column(String(40))
     params: Mapped[dict] = mapped_column(JSON, default=dict)
+    code: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
 
-    def to_dict(self) -> dict:
-        return {
+    def to_dict(self, include_code: bool = False) -> dict:
+        data = {
             "id": self.id,
             "name": self.name,
             "owner": self.owner,
@@ -30,6 +31,9 @@ class BotRow(Base):
             "params": self.params,
             "created_at": self.created_at.isoformat(),
         }
+        if include_code:
+            data["code"] = self.code
+        return data
 
 
 class RoundRow(Base):
@@ -69,6 +73,10 @@ def init_db(url: str | None = None) -> None:
     global engine
     engine = create_engine(url or os.environ.get("DATABASE_URL", "sqlite:///arena.db"))
     Base.metadata.create_all(engine)
+    columns = {c["name"] for c in inspect(engine).get_columns("bots")}
+    if "code" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE bots ADD COLUMN code TEXT"))
 
 
 def reset_db() -> None:
@@ -76,21 +84,21 @@ def reset_db() -> None:
     Base.metadata.create_all(engine)
 
 
-def add_bot(name: str, owner: str, strategy: str, params: dict) -> dict:
+def add_bot(name: str, owner: str, strategy: str, params: dict, code: str | None = None) -> dict:
     with Session(engine) as session:
         taken = session.scalar(select(BotRow).where(func.lower(BotRow.name) == name.lower()))
         if taken:
             raise DuplicateName(name)
-        bot = BotRow(name=name, owner=owner, strategy=strategy, params=params)
+        bot = BotRow(name=name, owner=owner, strategy=strategy, params=params, code=code)
         session.add(bot)
         session.commit()
         return bot.to_dict()
 
 
-def list_bots() -> list[dict]:
+def list_bots(include_code: bool = False) -> list[dict]:
     with Session(engine) as session:
         rows = session.scalars(select(BotRow).order_by(BotRow.created_at))
-        return [row.to_dict() for row in rows]
+        return [row.to_dict(include_code) for row in rows]
 
 
 def delete_bot(bot_id: int) -> bool:

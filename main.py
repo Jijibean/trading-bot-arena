@@ -1,21 +1,43 @@
+import asyncio
+import logging
+import os
 import secrets
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from arena import db
+from arena import db, scheduler
 from arena.leaderboard import HOUSE_BOTS, run_round, validate_params
+from arena.sandbox import MAX_CODE_CHARS, SandboxError, run_bot_code
 from arena.simulator import price_path
 from arena.strategies import STRATEGIES
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+ROUND_INTERVAL_SECONDS = int(os.environ.get("ROUND_INTERVAL_SECONDS", "300"))
+
 db.init_db()
 
-app = FastAPI(title="Trading Bot Arena")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = None
+    if ROUND_INTERVAL_SECONDS > 0:
+        task = asyncio.create_task(scheduler.run_scheduler(ROUND_INTERVAL_SECONDS))
+    yield
+    if task:
+        task.cancel()
+
+
+app = FastAPI(title="Trading Bot Arena", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 HOUSE_NAMES = {b["name"].lower() for b in HOUSE_BOTS}
+PRACTICE_SEED = 1
 
 
 class Bot(BaseModel):
@@ -23,6 +45,7 @@ class Bot(BaseModel):
     owner: str = Field("", max_length=40)
     strategy: str
     params: dict = {}
+    code: str | None = Field(None, max_length=MAX_CODE_CHARS)
 
 
 class RoundRequest(BaseModel):
@@ -56,8 +79,17 @@ def add_bot(bot: Bot):
         params = validate_params(bot.strategy, bot.params)
     except (ValueError, ValidationError) as e:
         raise HTTPException(status_code=422, detail=str(e))
+    code = None
+    if bot.strategy == "custom":
+        if not bot.code:
+            raise HTTPException(status_code=422, detail="Upload a Python file with a decide function.")
+        try:
+            run_bot_code(bot.code, price_path(PRACTICE_SEED), params["max_position"])
+        except SandboxError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+        code = bot.code
     try:
-        return db.add_bot(name, bot.owner.strip(), bot.strategy, params)
+        return db.add_bot(name, bot.owner.strip(), bot.strategy, params, code)
     except db.DuplicateName:
         raise HTTPException(status_code=409, detail=f'There\'s already a bot called "{name}". Pick another name.')
 
@@ -71,29 +103,31 @@ def delete_bot(bot_id: int):
 
 @app.post("/api/round")
 def round_(req: RoundRequest):
-    practice = req.bots is not None
-    if practice:
-        bots = [b.model_dump() for b in req.bots]
-    else:
-        bots = HOUSE_BOTS + db.list_bots()
+    if req.bots is None:
+        return scheduler.play_arena_round(req.seed)
+    bots = [b.model_dump() for b in req.bots]
     seed = req.seed if req.seed is not None else secrets.randbelow(1_000_000)
     try:
         results = run_round(seed, bots)
     except (ValueError, ValidationError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     prices = price_path(seed)
-    market_return_pct = (prices[-1] / prices[0] - 1) * 100
-    response = {
+    return {
         "seed": seed,
         "prices": [round(p, 2) for p in prices],
-        "market_return_pct": market_return_pct,
+        "market_return_pct": (prices[-1] / prices[0] - 1) * 100,
         "results": results,
     }
-    if not practice:
-        saved = db.save_round(seed, market_return_pct, results)
-        response["id"] = saved["id"]
-        response["created_at"] = saved["created_at"]
-    return response
+
+
+@app.get("/api/schedule")
+def schedule():
+    next_at = scheduler.state["next_round_at"]
+    return {
+        "interval_seconds": scheduler.state["interval_seconds"],
+        "next_round_at": next_at.isoformat() if next_at else None,
+        "seconds_left": max(0, round((next_at - datetime.now(timezone.utc)).total_seconds())) if next_at else None,
+    }
 
 
 @app.get("/api/rounds")
