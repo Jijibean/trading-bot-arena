@@ -60,6 +60,22 @@
       <p class="muted" id="board-note" style="font-size:14px;margin-top:14px"></p>
       <p class="error" id="error"></p>
     </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Past Rounds</h2>
+        <div class="hint">Click a round to replay it. Same seed, same market.</div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Round</th><th>When</th><th>Seed</th><th>Winner</th>
+            <th class="num">Bots</th><th class="num">Market</th>
+          </tr></thead>
+          <tbody id="history"><tr><td colspan="6" class="empty">No rounds yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap">Same seed, same market: any round can be replayed exactly.</footer>

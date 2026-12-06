@@ -1,13 +1,3 @@
-// Shared helpers used by every page.
-
-// The house bots that play every round. Users' bots are added next to them.
-const HOUSE_BOTS = [
-  { name: "HouseMomentum", owner: "arena", strategy: "momentum", params: {} },
-  { name: "HouseMeanRevert", owner: "arena", strategy: "mean_reversion", params: {} },
-  { name: "HouseBreakout", owner: "arena", strategy: "breakout", params: {} },
-  { name: "Buy & Hold", owner: "", strategy: "buy_and_hold", params: {} },
-];
-
 const STRATEGY_INFO = {
   momentum: {
     label: "Momentum",
@@ -43,35 +33,41 @@ const PARAM_INFO = {
   max_drawdown_pct: ["Risk limit (%)", "Stop the bot if it loses this much from its peak."],
 };
 
-// ---------- your bots (kept in this browser until the database step) ----------
-function loadMyBots() {
-  try { return JSON.parse(localStorage.getItem("myBots") || "[]"); } catch { return []; }
-}
-function saveMyBots(bots) {
-  try { localStorage.setItem("myBots", JSON.stringify(bots)); } catch { /* private mode */ }
-}
-
-// ---------- API ----------
-async function runRound(bots, seed) {
-  const body = { bots };
-  if (seed !== undefined) body.seed = seed;
-  const res = await fetch("/api/round", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+async function api(method, url, body) {
+  const opts = { method, headers: {} };
+  if (body !== undefined) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  if (res.status === 204) return null;
   const data = await res.json();
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+  if (!res.ok) {
+    const d = data.detail;
+    throw new Error(typeof d === "string" ? d : Array.isArray(d) ? d.map(x => x.msg).join("; ") : JSON.stringify(d));
+  }
   return data;
 }
 
-async function getStrategies() {
-  const res = await fetch("/api/strategies");
-  return res.json();
+function runRound(bots, seed) {
+  const body = {};
+  if (bots) body.bots = bots;
+  if (seed !== undefined) body.seed = seed;
+  return api("POST", "/api/round", body);
 }
 
-// ---------- formatting ----------
+function listBots() { return api("GET", "/api/bots"); }
+function addBot(bot) { return api("POST", "/api/bots", bot); }
+function deleteBot(id) { return api("DELETE", `/api/bots/${id}`); }
+
+function listRounds() { return api("GET", "/api/rounds"); }
+function getRound(id) { return api("GET", `/api/rounds/${id}`); }
+function getStrategies() { return api("GET", "/api/strategies"); }
+
 function pct(x) { return (x >= 0 ? "+" : "") + x.toFixed(2) + "%"; }
+function when(iso) {
+  return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
 function signClass(x) { return x >= 0 ? "pos" : "neg"; }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -84,7 +80,6 @@ function strategyLabel(bot) {
   return `${info.label} (${PARAM_INFO[info.key][0].toLowerCase()} ${value})`;
 }
 
-// ---------- price chart (plain SVG, no library) ----------
 function drawChart(svg, prices, opts = {}) {
   const w = svg.clientWidth || 800;
   const h = svg.clientHeight || 260;
@@ -94,10 +89,10 @@ function drawChart(svg, prices, opts = {}) {
   const x = i => pad.l + (i / (prices.length - 1)) * (w - pad.l - pad.r);
   const y = p => pad.t + (1 - (p - min) / span) * (h - pad.t - pad.b);
   const id = "g" + Math.random().toString(36).slice(2, 8);
-  const color = prices[prices.length - 1] >= prices[0] ? "#3ddc84" : "#ff6b6b"; // green up, red down
+  const color = prices[prices.length - 1] >= prices[0] ? "#3ddc84" : "#ff6b6b";
 
   let line = "";
-  const step = Math.max(1, Math.floor(prices.length / w)); // ~1 point per pixel
+  const step = Math.max(1, Math.floor(prices.length / w));
   for (let i = 0; i < prices.length; i += step) line += (i ? "L" : "M") + x(i).toFixed(1) + "," + y(prices[i]).toFixed(1);
   line += "L" + x(prices.length - 1).toFixed(1) + "," + y(prices[prices.length - 1]).toFixed(1);
   const area = line + `L${x(prices.length - 1)},${h - pad.b}L${x(0)},${h - pad.b}Z`;
@@ -125,7 +120,6 @@ function drawChart(svg, prices, opts = {}) {
     <path d="${line}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/>`;
 }
 
-// Redraw charts when the window is resized.
 const _charts = [];
 function chart(svg, prices, opts) { _charts.push([svg, prices, opts]); drawChart(svg, prices, opts); }
 function replaceChart(svg, prices, opts) {
@@ -135,7 +129,6 @@ function replaceChart(svg, prices, opts) {
 }
 window.addEventListener("resize", () => _charts.forEach(([s, p, o]) => drawChart(s, p, o)));
 
-// Highlight the current page in the nav.
 document.querySelectorAll(".nav-links a").forEach(a => {
   if (a.dataset.page === document.body.dataset.page) a.classList.add("active");
 });

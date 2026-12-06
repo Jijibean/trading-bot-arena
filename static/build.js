@@ -1,10 +1,9 @@
-// Get Started page: build a bot from a strategy's settings, test it, add it.
 const form = document.getElementById("builder");
 const strategySel = document.getElementById("strategy");
 const paramsEl = document.getElementById("params");
 const errEl = document.getElementById("build-error");
 const okEl = document.getElementById("build-ok");
-const RISK_KEYS = ["max_position", "max_drawdown_pct"]; // shared settings go last
+const RISK_KEYS = ["max_position", "max_drawdown_pct"];
 let schemas = {};
 
 function stepFor(prop) {
@@ -13,8 +12,6 @@ function stepFor(prop) {
   return span <= 5 ? 0.05 : span <= 30 ? 0.1 : 0.5;
 }
 
-// One slider + number box per setting, using the defaults and limits
-// from the Pydantic classes (so the form can never drift from the backend).
 function renderParams() {
   const schema = schemas[strategySel.value];
   document.getElementById("strategy-desc").textContent = STRATEGY_INFO[strategySel.value].desc;
@@ -36,7 +33,6 @@ function renderParams() {
   }).join("");
 }
 
-// Keep each slider and its number box in sync.
 paramsEl.addEventListener("input", e => {
   const key = e.target.dataset.key;
   if (!key) return;
@@ -84,38 +80,44 @@ async function practice() {
 async function addToArena(e) {
   e.preventDefault();
   errEl.textContent = "";
+  okEl.hidden = true;
   const bot = currentBot();
-  const mine = loadMyBots();
-  const taken = [...HOUSE_BOTS, ...mine].some(b => b.name.toLowerCase() === bot.name.toLowerCase());
-  if (taken) { errEl.textContent = `There's already a bot called "${bot.name}". Pick another name.`; return; }
   try {
-    await runRound([bot]); // let the server validate the settings first
+    await addBot(bot);
   } catch (err) {
     errEl.textContent = err.message;
     return;
   }
-  mine.push(bot);
-  saveMyBots(mine);
-  renderMyBots();
+  await renderMyBots();
   okEl.hidden = false;
   okEl.innerHTML = `Added <strong>${esc(bot.name)}</strong>. It will play in the next Arena round. <a href="/">Go to the Arena &rarr;</a>`;
 }
 
-function renderMyBots() {
-  const bots = loadMyBots();
+async function renderMyBots() {
   const list = document.getElementById("my-bots");
+  let bots;
+  try {
+    bots = await listBots();
+  } catch (err) {
+    list.innerHTML = `<li class="muted">Couldn't load bots: ${esc(err.message)}</li>`;
+    return;
+  }
   list.innerHTML = bots.length
-    ? bots.map((b, i) => `<li><span><strong>${esc(b.name)}</strong> <span class="muted">· ${esc(strategyLabel(b))}</span></span>
-        <button class="link-btn" data-i="${i}">Remove</button></li>`).join("")
+    ? bots.map(b => `<li><span><strong>${esc(b.name)}</strong> <span class="muted">· ${esc(b.owner || "anonymous")} · ${esc(strategyLabel(b))}</span></span>
+        <button class="link-btn" data-id="${b.id}">Remove</button></li>`).join("")
     : `<li class="muted">No bots yet.</li>`;
 }
 
-document.getElementById("my-bots").addEventListener("click", e => {
-  if (e.target.dataset.i === undefined) return;
-  const bots = loadMyBots();
-  bots.splice(Number(e.target.dataset.i), 1);
-  saveMyBots(bots);
-  renderMyBots();
+document.getElementById("my-bots").addEventListener("click", async e => {
+  const id = e.target.dataset.id;
+  if (id === undefined) return;
+  e.target.disabled = true;
+  try {
+    await deleteBot(id);
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
+  await renderMyBots();
 });
 
 (async () => {

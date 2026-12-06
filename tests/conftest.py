@@ -1,0 +1,14 @@
+import os
+import tempfile
+
+import pytest
+
+os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(tempfile.mkdtemp(), "test.db")
+
+from arena import db
+
+
+@pytest.fixture(autouse=True)
+def clean_db():
+    db.reset_db()
+    yield

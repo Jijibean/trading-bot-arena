@@ -1,9 +1,10 @@
-// Arena page: run a round with the house bots plus your bots, then show it.
 const boardEl = document.getElementById("board");
 const errorEl = document.getElementById("error");
 const runBtn = document.getElementById("run");
 const marketSvg = document.getElementById("market");
-let roundCount = 0;
+const historyEl = document.getElementById("history");
+let currentId = null;
+const HOUSE_COUNT = 4;
 
 function settingsText(bot) {
   const entries = Object.entries(bot.params || {});
@@ -45,40 +46,93 @@ function benchmarkRow(bot) {
     </tr>`;
 }
 
-async function play() {
+function showRound(data) {
+  currentId = data.id;
+  document.getElementById("seed").textContent = data.seed;
+  document.getElementById("round-label").textContent = `Round #${data.id} · ${when(data.created_at)}`;
+  const mr = document.getElementById("market-return");
+  mr.textContent = pct(data.market_return_pct);
+  mr.className = signClass(data.market_return_pct);
+  replaceChart(marketSvg, data.prices);
+
+  const bots = data.results.filter(r => r.strategy !== "buy_and_hold");
+  const bench = data.results.find(r => r.strategy === "buy_and_hold");
+  boardEl.innerHTML = bots.map((b, i) => row(b, i + 1)).join("") + (bench ? benchmarkRow(bench) : "");
+
+  const saved = data.results.length - HOUSE_COUNT;
+  document.getElementById("board-note").textContent = saved > 0
+    ? `${saved} saved ${saved === 1 ? "bot" : "bots"} played against the house bots.`
+    : "Only house bots played. Build your own on Get Started.";
+  history.replaceState(null, "", `/?round=${data.id}`);
+  markActive();
+}
+
+function markActive() {
+  historyEl.querySelectorAll("tr.round-row").forEach(tr => {
+    tr.classList.toggle("active", Number(tr.dataset.id) === currentId);
+  });
+}
+
+async function renderHistory() {
+  const rounds = await listRounds();
+  historyEl.innerHTML = rounds.length
+    ? rounds.map(r => `
+      <tr class="round-row" data-id="${r.id}">
+        <td>#${r.id}</td>
+        <td>${esc(when(r.created_at))}</td>
+        <td class="mono">${r.seed}</td>
+        <td>${esc(r.winner || "—")}</td>
+        <td class="num">${r.bots}</td>
+        <td class="num ${signClass(r.market_return_pct)}">${pct(r.market_return_pct)}</td>
+      </tr>`).join("")
+    : `<tr><td colspan="6" class="empty">No rounds yet.</td></tr>`;
+  markActive();
+  return rounds;
+}
+
+async function guard(task) {
   runBtn.disabled = true;
   errorEl.textContent = "";
-  const myBots = loadMyBots();
   try {
-    const data = await runRound([...HOUSE_BOTS, ...myBots]);
-    roundCount += 1;
-    document.getElementById("seed").textContent = data.seed;
-    document.getElementById("round-label").textContent = `Round ${roundCount} · market move`;
-    const mr = document.getElementById("market-return");
-    mr.textContent = pct(data.market_return_pct);
-    mr.className = signClass(data.market_return_pct);
-    replaceChart(marketSvg, data.prices);
-
-    // Rank the competitors; show the benchmark separately at the bottom.
-    const bots = data.results.filter(r => r.strategy !== "buy_and_hold");
-    const bench = data.results.find(r => r.strategy === "buy_and_hold");
-    boardEl.innerHTML = bots.map((b, i) => row(b, i + 1)).join("") + (bench ? benchmarkRow(bench) : "");
-
-    document.getElementById("board-note").textContent = myBots.length
-      ? `Includes ${myBots.length === 1 ? "your bot" : `your ${myBots.length} bots`} from this browser.`
-      : "Only house bots are playing. Build your own on Get Started.";
+    await task();
   } catch (e) {
-    errorEl.textContent = "Couldn't run the round: " + e.message;
+    errorEl.textContent = "Couldn't load the round: " + e.message;
   } finally {
     runBtn.disabled = false;
   }
 }
 
-// Click a bot row to show or hide its settings.
+function play() {
+  return guard(async () => {
+    showRound(await runRound());
+    await renderHistory();
+  });
+}
+
+function openRound(id) {
+  return guard(async () => showRound(await getRound(id)));
+}
+
+async function start() {
+  const wanted = new URLSearchParams(location.search).get("round");
+  const rounds = await renderHistory().catch(() => []);
+  if (wanted) return openRound(wanted);
+  if (rounds.length) return openRound(rounds[0].id);
+  return play();
+}
+
+historyEl.addEventListener("click", e => {
+  const tr = e.target.closest("tr.round-row");
+  if (tr) {
+    openRound(tr.dataset.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+
 boardEl.addEventListener("click", e => {
   const tr = e.target.closest("tr.bot-row");
   if (tr) tr.nextElementSibling.hidden = !tr.nextElementSibling.hidden;
 });
 
 runBtn.addEventListener("click", play);
-play();
+start();

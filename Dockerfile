@@ -14,6 +14,7 @@ COPY static/ static/
 # Don't run as root inside the container
 RUN useradd --create-home appuser
 USER appuser
+ENV DATABASE_URL=sqlite:////home/appuser/arena.db
 
 EXPOSE 8000
 HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"
