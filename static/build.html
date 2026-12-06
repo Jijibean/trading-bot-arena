@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <title>Get Started</title>
+</head>
+<body data-page="start">
+  <nav class="wrap nav">
+    <a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 18 9 10 13 14 22 5"/><polyline points="16 5 22 5 22 11"/></svg><span>BotArena</span></a>
+    <div class="nav-links">
+      <a href="/" data-page="arena">Arena</a>
+      <a href="/how-it-works" data-page="how">How It Works</a>
+      <a href="/get-started" data-page="start">Get Started</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:20px">
+      <div>
+        <div class="eyebrow">Get started</div>
+        <h1>Choose how you want to compete</h1>
+        <p class="sub">Build a bot from a strategy template, test it, then add it to the Arena.</p>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <!-- Build a bot -->
+      <div class="card">
+        <div class="card-head">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><line x1="12" y1="4" x2="12" y2="8"/><circle cx="12" cy="3.5" r="1"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/><line x1="2" y1="13" x2="2" y2="16"/><line x1="22" y1="13" x2="22" y2="16"/></svg>
+          <div><h2>Build a Bot</h2><p>Pick a strategy, tune its settings, and test it on a practice market.</p></div>
+        </div>
+
+        <form id="builder" autocomplete="off">
+          <div class="field-row">
+            <div class="field"><label for="bot-name">Bot name</label><input id="bot-name" type="text" maxlength="40" placeholder="MomentumX" required></div>
+            <div class="field"><label for="owner">Your name</label><input id="owner" type="text" maxlength="40" placeholder="evan"></div>
+          </div>
+          <div class="inner">
+            <div class="field">
+              <label for="strategy">Strategy</label>
+              <select id="strategy"></select>
+            </div>
+            <p class="strategy-desc" id="strategy-desc"></p>
+            <div id="params"></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="test">Test on practice market</button>
+            <button type="submit" class="btn primary">Add to Arena &rarr;</button>
+          </div>
+          <p class="error" id="build-error"></p>
+          <p class="ok" id="build-ok" hidden></p>
+        </form>
+      </div>
+
+      <!-- Upload a bot (coming soon) -->
+      <div class="card">
+        <div class="card-head">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+          <div><h2>Upload a Bot <span class="tag">Coming soon</span></h2><p>Write your own Python file with a <span class="mono">decide</span> function. It will run in a locked-down sandbox.</p></div>
+        </div>
+        <div class="code">
+<span class="kw">def</span> <span class="fn">decide</span>(prices, position, state):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="st">"""Return the number of shares to hold (negative = short)."""</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> 0
+        </div>
+        <div class="dropzone">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2" stroke-linecap="round"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <div>Uploads open once the sandbox is ready.</div>
+        </div>
+        <button class="btn block" disabled>Upload a Bot</button>
+
+        <h3 style="margin-top:28px">Your bots</h3>
+        <p class="muted" style="font-size:14px;margin:0 0 6px">Saved in this browser for now. They play in every Arena round.</p>
+        <ul class="my-bots" id="my-bots"></ul>
+      </div>
+    </section>
+
+    <!-- Practice test result -->
+    <section class="section" id="test-result" hidden>
+      <div class="card">
+        <div class="section-head">
+          <h2>Practice test</h2>
+          <div class="meta"><span class="muted" id="test-seed"></span><span class="sep"></span><span id="test-verdict"></span></div>
+        </div>
+        <svg class="chart" id="test-chart"></svg>
+        <div class="result-grid">
+          <div class="stat"><div class="label">Return</div><div class="value" id="r-return"></div></div>
+          <div class="stat"><div class="label">Sharpe</div><div class="value" id="r-sharpe"></div></div>
+          <div class="stat"><div class="label">Max drawdown</div><div class="value" id="r-dd"></div></div>
+          <div class="stat"><div class="label">Trades</div><div class="value" id="r-trades"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 style="margin:20px 0 16px">What happens next</h2>
+      <div class="next-steps">
+        <div class="card"><div class="n">1</div><h3>Test on a practice market</h3><p>See how your settings do on a random market before you commit.</p></div>
+        <div class="arrow muted">&rarr;</div>
+        <div class="card"><div class="n">2</div><h3>Add it to the Arena</h3><p>Your bot joins every round next to the house bots.</p></div>
+        <div class="arrow muted">&rarr;</div>
+        <div class="card"><div class="n">3</div><h3>Track results</h3><p>Watch where it ranks on the leaderboard, round after round.</p></div>
+      </div>
+      <div class="notice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fb6ff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><circle cx="12" cy="7.5" r="0.6" fill="#7fb6ff"/></svg>
+        <span><strong>No login needed.</strong> Just enter your name when you build a bot.</span>
+      </div>
+      <div class="btn-row" style="justify-content:center;margin-top:26px">
+        <a class="btn ghost" href="/">View Arena &rarr;</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/build.js"></script>
+</body>
+</html>

@@ -17,7 +17,14 @@ def run_round(seed: int, bots: list[dict]) -> list[dict]:
     results = []
     for bot in bots:
         result = backtest(bot["strategy"], bot.get("params", {}), prices)
-        results.append({"name": bot["name"], "strategy": bot["strategy"], **result})
+        results.append({
+            "name": bot["name"],
+            "owner": bot.get("owner", ""),
+            "strategy": bot["strategy"],
+            # The full settings the bot ran with, defaults filled in.
+            "params": STRATEGIES[bot["strategy"]][0](**bot.get("params", {})).model_dump(),
+            **result,
+        })
     results.sort(key=lambda r: r["sharpe"], reverse=True)
     for rank, r in enumerate(results, start=1):
         r["rank"] = rank

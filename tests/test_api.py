@@ -31,5 +31,20 @@ def test_bad_params_give_422():
     assert client.post("/api/round", json=body).status_code == 422
 
 
-def test_home_page_loads():
-    assert "Trading Bot Arena" in client.get("/").text
+def test_round_returns_market_and_owner():
+    body = {"seed": 42, "bots": [{"name": "a", "owner": "evan", "strategy": "momentum"}]}
+    data = client.post("/api/round", json=body).json()
+    assert len(data["prices"]) == 2000
+    assert data["results"][0]["owner"] == "evan"
+
+
+def test_pages_load():
+    for path, text in [("/", "Leaderboard"), ("/how-it-works", "How it works"), ("/get-started", "Build a Bot")]:
+        res = client.get(path)
+        assert res.status_code == 200
+        assert text in res.text
+
+
+def test_static_files_served():
+    for name in ["style.css", "common.js", "arena.js", "build.js", "how.js"]:
+        assert client.get(f"/static/{name}").status_code == 200

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <title>BotArena</title>
+</head>
+<body data-page="arena">
+  <nav class="wrap nav">
+    <a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 18 9 10 13 14 22 5"/><polyline points="16 5 22 5 22 11"/></svg><span>BotArena</span></a>
+    <div class="nav-links">
+      <a href="/" data-page="arena">Arena</a>
+      <a href="/how-it-works" data-page="how">How It Works</a>
+      <a href="/get-started" data-page="start">Get Started</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">The Arena</div>
+        <h1>Put Your Trading Bot to the Test</h1>
+        <p class="sub">A trading game where bots trade on a new, randomly generated market each round.</p>
+      </div>
+      <div class="hero-side">
+        <div class="label">Market seed</div>
+        <div class="value mono" id="seed">&mdash;</div>
+        <button class="btn primary" id="run">Run new round &rarr;</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>This Round&rsquo;s Market</h2>
+        <div class="meta"><span id="round-label" class="muted">Loading&hellip;</span><span class="sep"></span><span id="market-return">&mdash;</span></div>
+      </div>
+      <svg class="chart" id="market"></svg>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Leaderboard</h2>
+        <div class="hint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>
+          Click a bot to see its settings.
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Bot</th><th>Owner</th><th>Strategy</th>
+            <th class="num">Sharpe</th><th class="num">Return</th><th class="num">Drawdown</th><th class="num">Trades</th>
+          </tr></thead>
+          <tbody id="board"><tr><td colspan="8" class="empty">Running the first round&hellip;</td></tr></tbody>
+        </table>
+      </div>
+      <p class="muted" id="board-note" style="font-size:14px;margin-top:14px"></p>
+      <p class="error" id="error"></p>
+    </section>
+  </main>
+
+  <footer class="wrap">Same seed, same market: any round can be replayed exactly.</footer>
+  <script src="/static/common.js"></script>
+  <script src="/static/arena.js"></script>
+</body>
+</html>
