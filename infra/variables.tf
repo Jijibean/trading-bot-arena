@@ -60,13 +60,24 @@ variable "instance_type" {
 }
 
 variable "http_cidr" {
-  description = "IPv4 clients allowed to view the HTTP course demo; public by default for grading. Monitoring has no public ingress."
+  description = "IPv4 clients allowed to view the HTTP course demo; public by default for grading."
   type        = string
   default     = "0.0.0.0/0"
 
   validation {
     condition     = can(cidrnetmask(var.http_cidr))
     error_message = "Use a valid IPv4 CIDR."
+  }
+}
+
+variable "grafana_cidr" {
+  description = "Optional IPv4 clients allowed to view anonymous read-only Grafana on port 3001. Null keeps it private; 0.0.0.0/0 permits public grading."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.grafana_cidr == null ? true : can(cidrnetmask(var.grafana_cidr))
+    error_message = "Use a valid IPv4 CIDR or null for private Grafana."
   }
 }
 

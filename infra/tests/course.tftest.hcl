@@ -33,6 +33,7 @@ run "course_plan_is_one_hardened_demo" {
     ami_id              = "ami-0123456789abcdef0"
     artifact_path       = "tests/fixture.txt"
     existing_subnet_id  = null
+    grafana_cidr        = null
   }
 
   assert {
@@ -49,7 +50,11 @@ run "course_plan_is_one_hardened_demo" {
   }
   assert {
     condition     = aws_vpc_security_group_ingress_rule.http.from_port == 80 && aws_vpc_security_group_ingress_rule.http.to_port == 80
-    error_message = "Only HTTP should have a public ingress rule; SSM handles management."
+    error_message = "The app must use HTTP; SSM handles management."
+  }
+  assert {
+    condition     = length(aws_vpc_security_group_ingress_rule.grafana) == 0
+    error_message = "Grafana must remain private without an explicit CIDR opt-in."
   }
   assert {
     condition     = aws_s3_bucket_public_access_block.artifact.block_public_acls && aws_s3_bucket_public_access_block.artifact.block_public_policy && aws_s3_bucket_public_access_block.artifact.ignore_public_acls && aws_s3_bucket_public_access_block.artifact.restrict_public_buckets
@@ -66,6 +71,25 @@ run "course_plan_is_one_hardened_demo" {
   assert {
     condition     = aws_vpc_security_group_egress_rule.dns_udp.cidr_ipv4 == "10.42.0.2/32" && aws_vpc_security_group_egress_rule.dns_tcp.cidr_ipv4 == "10.42.0.2/32"
     error_message = "The dedicated VPC DNS resolver must match its CIDR."
+  }
+}
+
+run "public_dashboard_is_opt_in" {
+  command = plan
+  providers = {
+    aws          = aws
+    aws.untagged = aws.untagged
+  }
+  variables {
+    expected_account_id = "123456789012"
+    ami_id              = "ami-0123456789abcdef0"
+    artifact_path       = "tests/fixture.txt"
+    existing_subnet_id  = "subnet-0123456789abcdef0"
+    grafana_cidr        = "0.0.0.0/0"
+  }
+  assert {
+    condition     = length(aws_vpc_security_group_ingress_rule.grafana) == 1 && aws_vpc_security_group_ingress_rule.grafana[0].cidr_ipv4 == "0.0.0.0/0" && aws_vpc_security_group_ingress_rule.grafana[0].from_port == 3001 && aws_vpc_security_group_ingress_rule.grafana[0].to_port == 3001
+    error_message = "The explicit public opt-in must expose only Grafana's port."
   }
 }
 

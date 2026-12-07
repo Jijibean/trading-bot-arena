@@ -14,7 +14,7 @@
 - CodeMirror is built from exact npm versions and a lockfile. Seven self-hosted Pyodide 0.29.3 runtime/license assets totaling 12,315,136 bytes have pinned SHA256/size checks. No runtime CDN or NumPy wheel is used.
 - Twenty-one worker tests cover bounded inputs, AST checks, fees, risk stops, benchmark behavior, invalid results, diagnostics, fresh per-market state and numerical agreement.
 - Actual browser Python and native Python match all three starter bots across 20 sideways samples within 1e-8 tolerance. Execution runs in a disposable browser worker, with 20/30-second limits for normal/robustness runs and a separate 60-second startup limit. Stop terminates the worker.
-- The 53-file release includes Home, Workspace, Guide, the editor, worker/runtime, licenses and build sources. It excludes credentials, local data, Git history, node_modules and tests. Archive metadata is normalized; the boot process checks its SHA256.
+- The 54-file release includes Home, Workspace, Guide, the editor, worker/runtime, licenses and build sources. It excludes credentials, local data, Git history, node_modules and tests. Archive metadata is normalized; the boot process checks its SHA256.
 
 ## Server and observability
 
@@ -25,16 +25,16 @@
 
 ## AWS verification
 
-**Live URL: http://44.201.52.242**, `us-east-1`, instance `i-01d3f37f55faffe44`, December 7, 2026.
+**Live URL: http://100.58.225.61**, `us-east-1`, instance `i-0a74e74009cd86eaa`, December 7, 2026.
 
-Public readiness/data/metrics checks and the 13-group real browser workflow pass. EC2 console output independently reports service health. The deployment uses standard CPU credits after a bounded temporary bootstrap burst. Only the current tagged demo instance remains running. Monitoring stays private, and the student's restricted SSM management access is not claimed as verified.
+Public readiness/data/metrics checks and the 13-group real browser workflow pass. The deployment uses standard CPU credits after a bounded temporary bootstrap burst. The [AWS Grafana dashboard](http://100.58.225.61:3001/d/arena-course) is public with anonymous Viewer access. A fresh app scrape, matching process-start metric, a real market counter increment from 17 to 18, a healthy availability rule, and HTTP 403 for anonymous dashboard/datasource saves are recorded in [the verification report](docs/evidence/aws-monitoring-verification.json). Actual AWS dashboard screenshots are committed under [docs/evidence/](docs/evidence/). Prometheus and host management stay private; restricted SSM access is not claimed as verified.
 
-Release SHA256: `2566b378d9723143f4f3b4bb91497afbac77d6d0f9d7450f61bb587f1e826aed`.
+Release SHA256: `7e47713633056b8e0badb540eb960b8d1aa0ffb781b3aaa2884e68c0457a0c09`.
 
-Ignored evidence: `artifacts/pages-pytest.log`, `pages-browser.log`, `pages-container-browser-validation.json`, `pages-aws-browser-validation.json`, `pages-aws-console.log`, `pages-container-checks.json`, `aws-workspace-checks.json`, `pages-credit-mode.json`, the page screenshots, and `arena-course-deployed.tar.gz`.
+Latest ignored evidence: `artifacts/public-monitoring-pytest.log`, `public-monitoring-browser.log`, `public-monitoring-console.log`, `public-monitoring-verify.log`, `public-monitoring-standard-credit.json`, `aws-workspace-checks.json`, and `arena-course-deployed.tar.gz`. The sanitized monitoring report and AWS Grafana screenshots are committed under `docs/evidence/`.
 
 ## CI and documentation
 
-GitHub Actions defines unit tests, pinned editor rebuild, Python asset checks, a package-based image build, container checks and the real browser workflow. Workflow results are recorded in the repository Actions tab. `docs/CIS_1912_WRITEUP.md` explains all five core topics, their pillars, problems and alternatives. `docs/DEPLOYMENT.md` records operations and cleanup.
+GitHub Actions defines unit tests, pinned editor rebuild, Python asset checks, a package-based image build, container checks and the real browser workflow. Workflow results are recorded in the repository Actions tab. `docs/CIS_1912_WRITEUP.md` explains five core topics plus CI and the Makefile, with their pillars, problems and alternatives. `docs/CIS_1912_RUBRIC_CHECK.md` maps the full PDF requirements to evidence. `docs/DEPLOYMENT.md` records operations and cleanup.
 
-Existing local databases and separately installed model software are untouched. Browser drafts stay on that device/origin; download `bot.py` to retain a portable copy.
+Existing local databases are untouched. Browser drafts stay on that device/origin; download `bot.py` to retain a portable copy.

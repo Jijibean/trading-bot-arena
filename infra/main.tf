@@ -95,6 +95,16 @@ resource "aws_vpc_security_group_ingress_rule" "http" {
   to_port           = 80
 }
 
+resource "aws_vpc_security_group_ingress_rule" "grafana" {
+  count             = var.grafana_cidr == null ? 0 : 1
+  security_group_id = aws_security_group.arena.id
+  description       = "Anonymous Viewer dashboard for course grading."
+  cidr_ipv4         = var.grafana_cidr
+  ip_protocol       = "tcp"
+  from_port         = 3001
+  to_port           = 3001
+}
+
 resource "aws_vpc_security_group_egress_rule" "https" {
   security_group_id = aws_security_group.arena.id
   description       = "AWS APIs, SSM, package repositories and pinned container downloads."
@@ -263,6 +273,7 @@ resource "aws_instance" "demo" {
     compose_sha256  = local.compose_sha256
     buildx_version  = local.buildx_version
     buildx_sha256   = local.buildx_sha256
+    grafana_bind    = var.grafana_cidr == null ? "127.0.0.1" : "0.0.0.0"
   })
 
   metadata_options {

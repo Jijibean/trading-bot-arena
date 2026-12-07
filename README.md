@@ -41,42 +41,44 @@ The editor and Python runtime are served locally, with no runtime CDN dependency
 
 ## Live app and monitoring links
 
-Checked December 7, 2026: the public AWS app, health, metrics and operations endpoints respond successfully. Local Docker services are healthy; Prometheus is scraping both targets, Grafana's 14-panel operations dashboard loads, and the `ArenaUnavailable` alert is healthy and inactive. Local monitoring measures the local Docker app, not the AWS app.
+Verified December 7, 2026: the AWS app and its public, anonymous read-only Grafana dashboard are live. Prometheus scrapes the deployed app every five seconds. A live check matched the app process, generated a synthetic market request, observed its scraped counter increase, and confirmed anonymous dashboard and datasource writes return 403. See the [timestamped evidence](docs/evidence/aws-monitoring-verification.json). Local monitoring separately measures the local Docker app.
 
 | Endpoint | AWS public deployment | Local Docker stack |
 | --- | --- | --- |
-| App | [BotArena](http://44.201.52.242/) | [BotArena](http://127.0.0.1:8780/) |
-| Health | [Health check](http://44.201.52.242/healthz) | [Health check](http://127.0.0.1:8780/healthz) |
-| Server metrics | [Prometheus-format metrics](http://44.201.52.242/metrics) | [Prometheus-format metrics](http://127.0.0.1:8780/metrics) |
-| Operations status | [Operations JSON](http://44.201.52.242/api/ops) | [Operations JSON](http://127.0.0.1:8780/api/ops) |
+| App | [BotArena](http://100.58.225.61/) | [BotArena](http://127.0.0.1:8780/) |
+| Health | [Health check](http://100.58.225.61/healthz) | [Health check](http://127.0.0.1:8780/healthz) |
+| Server metrics | [Prometheus-format metrics](http://100.58.225.61/metrics) | [Prometheus-format metrics](http://127.0.0.1:8780/metrics) |
+| Operations status | [Operations JSON](http://100.58.225.61/api/ops) | [Operations JSON](http://127.0.0.1:8780/api/ops) |
 
 Prometheus scrapes every five seconds. Grafana displays server requests, errors, latency and market preparation metrics. Browser-side bot execution is not measured by these server dashboards. The availability rule becomes firing after a failed app scrape persists for one minute; no email or messaging notification receiver is configured.
 
-| Monitoring view | Local Docker stack | AWS via private tunnels (see below) |
+| Monitoring view | Local Docker stack | AWS public read-only access |
 | --- | --- | --- |
-| Grafana dashboard | [Operations dashboard](http://127.0.0.1:3001/d/arena-course) | [AWS operations dashboard](http://127.0.0.1:13001/d/arena-course) |
-| Prometheus queries | [Query metrics](http://127.0.0.1:9091/query) | [Query AWS metrics](http://127.0.0.1:19091/query) |
-| Scrape targets | [Target health](http://127.0.0.1:9091/targets) | [AWS target health](http://127.0.0.1:19091/targets) |
-| Alerts | [Alert state](http://127.0.0.1:9091/alerts) | [AWS alert state](http://127.0.0.1:19091/alerts) |
-| Rules | [Availability rule](http://127.0.0.1:9091/rules) | [AWS availability rule](http://127.0.0.1:19091/rules) |
+| Grafana dashboard | [Operations dashboard](http://127.0.0.1:3001/d/arena-course) | [AWS operations dashboard](http://100.58.225.61:3001/d/arena-course) |
+| Prometheus queries | [Query metrics](http://127.0.0.1:9091/query) | [App availability (JSON)](http://100.58.225.61:3001/api/datasources/proxy/uid/arena-prometheus/api/v1/query?query=up) |
+| Scrape targets | [Target health](http://127.0.0.1:9091/targets) | [AWS target health (JSON)](http://100.58.225.61:3001/api/datasources/proxy/uid/arena-prometheus/api/v1/targets) |
+| Alerts | [Alert state](http://127.0.0.1:9091/alerts) | [AWS alert state (JSON)](http://100.58.225.61:3001/api/datasources/proxy/uid/arena-prometheus/api/v1/alerts) |
+| Rules | [Availability rule](http://127.0.0.1:9091/rules) | [AWS availability rule (JSON)](http://100.58.225.61:3001/api/datasources/proxy/uid/arena-prometheus/api/v1/rules) |
 
-AWS Grafana and Prometheus bind to the EC2 host's loopback interface and have no public dashboard URL. Bootstrap recorded their service health, but their current remote scrape/dashboard state is **not verified**: the `cis1912` identity is denied SSM instance inspection. The AWS tunnel links above only work with authorized Session Manager access and active tunnels; they are not currently available through the student profile as a verified access path.
+AWS Grafana permits anonymous Viewer access without a login. Prometheus itself remains private; the AWS JSON links query it through Grafana's read-only datasource access. SSH and SSM management are not public, and the student profile's SSM permissions remain restricted. Public dashboard verification requires no AWS credentials or tunnel. [Private access and troubleshooting](infra/README.md#monitoring-and-troubleshooting) remain documented separately.
 
-With an authorized profile and the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html), run these in separate terminals from this checkout, leaving both running:
+Repeat the live monitoring check:
 
 ```sh
-AWS_PROFILE=cis1912 ./scripts/aws_monitor.sh grafana 13001
-AWS_PROFILE=cis1912 ./scripts/aws_monitor.sh prometheus 19091
+.venv/bin/python scripts/check_aws_monitoring.py \
+  --app-url http://100.58.225.61 --grafana-url http://100.58.225.61:3001 \
+  --report artifacts/aws-monitoring-verification.json
 ```
 
-Replace `cis1912` if using another authorized profile. The alternate local ports keep the AWS dashboards distinct from the local stack. Grafana permits read-only viewing without an admin login. See [private monitoring access and troubleshooting](infra/README.md#monitoring-and-troubleshooting) for details. [GitHub Actions](https://github.com/Jijibean/trading-bot-arena/actions) shows CI check results.
+[AWS dashboard screenshot](docs/evidence/aws-grafana-overview.png) · [Market metrics screenshot](docs/evidence/aws-grafana-market-metrics.png) · [GitHub Actions](https://github.com/Jijibean/trading-bot-arena/actions).
 
 ## Course deliverables
 
 - [DevOps writeup](docs/CIS_1912_WRITEUP.md).
+- [PDF rubric check](docs/CIS_1912_RUBRIC_CHECK.md).
 - [Verified AWS URL and teardown](docs/DEPLOYMENT.md).
 - [Validation evidence](VALIDATION.md).
 
 Docker/Compose package the same app and monitoring on Mac and AWS; Terraform defines the disposable EC2 host. Prometheus measures server requests and market preparation; it does not claim to verify browser-side returns. Grafana is provisioned from files. CI defines unit, packaging, container and real-browser checks and runs on pushes and pull requests. See the repository Actions tab for run results.
 
-Only app HTTP is public on AWS. Private monitoring/SSM restrictions and teardown are documented under `infra/`. AWS resources incur charges until destroyed. Previous local data is retained; the workspace does not store your bot on the server.
+App HTTP and anonymous read-only Grafana are public on AWS. Prometheus and management remain private. Access controls and teardown are documented under `infra/`. AWS resources incur charges until destroyed. Previous local data is retained; the workspace does not store your bot on the server.

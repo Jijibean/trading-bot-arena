@@ -88,7 +88,8 @@ case "$action" in
       printf '%s\n' 'SSM has not been verified. This does not imply the public app is unhealthy.'
     fi
     mkdir -p "$project_root/artifacts"
-    curl --fail --silent --show-error --retry 60 --retry-all-errors --retry-delay 5 --max-time 5 \
+    # First boot installs Docker and extracts images on a standard-credit T3.
+    curl --fail --silent --show-error --retry 180 --retry-all-errors --retry-delay 5 --max-time 5 \
       "$app_url/healthz" -o "$project_root/artifacts/aws-health.json"
     python3 "$project_root/scripts/check_stack.py" --app-only --app-url "$app_url" \
       --report "$project_root/artifacts/aws-workspace-checks.json"

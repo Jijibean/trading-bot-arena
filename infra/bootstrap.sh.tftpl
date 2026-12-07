@@ -60,6 +60,7 @@ Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/arena
 Environment=GRAFANA_PASSWORD_FILE=/opt/arena/data/grafana-admin-password
+Environment=GRAFANA_BIND_ADDRESS=${grafana_bind}
 StandardOutput=journal+console
 StandardError=journal+console
 ExecStart=/usr/bin/docker compose --project-name arena -f compose.yaml -f compose.aws.yaml up -d --build --wait --wait-timeout 300 --remove-orphans

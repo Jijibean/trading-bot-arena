@@ -11,6 +11,10 @@ instance_type = "t3.small"
 # Public HTTP is intentional for grading; set your own IPv4 CIDR for a private demo.
 http_cidr = "0.0.0.0/0"
 
+# Optional anonymous read-only dashboard for grading; Prometheus stays private.
+# Set a /32 to restrict the dashboard, or leave null for SSM-only access.
+grafana_cidr = null
+
 # If the account has no free VPC quota, select an existing PUBLIC subnet.
 # Its existing VPC, routes and gateway are never changed by this module.
 # existing_subnet_id = "subnet-..."

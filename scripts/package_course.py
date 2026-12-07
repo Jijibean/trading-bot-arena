@@ -18,7 +18,7 @@ STATIC_FILES = {"index.html", "workspace.html", "guide.html", "style.css", "aren
 def source_files():
     relative = ["main.py", "Dockerfile", ".dockerignore", "compose.yaml", "compose.aws.yaml",
                 "requirements-runtime.txt", "requirements-dev.txt", "Makefile", "package.json", "package-lock.json", "frontend/editor.js", "scripts/build_editor.mjs", "scripts/check_stack.py",
-                "scripts/package_course.py", "scripts/local_server.py", "scripts/vendor_python.py", ".github/workflows/ci.yml"]
+                "scripts/package_course.py", "scripts/local_server.py", "scripts/vendor_python.py", "scripts/check_aws_monitoring.py", ".github/workflows/ci.yml"]
     if (ROOT / "README.md").is_file():
         relative.append("README.md")
     relative.extend(str(p.relative_to(ROOT)) for p in (ROOT / "arena").glob("*.py"))

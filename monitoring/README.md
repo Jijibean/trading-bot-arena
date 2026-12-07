@@ -1,4 +1,4 @@
-# Local course monitoring
+# Course monitoring
 
 `make up` starts the course app, Prometheus and Grafana. A one-shot helper copies
 the generated Grafana admin secret into a protected named volume; the servers
@@ -15,9 +15,13 @@ provisioned from files. The random admin password stays in the generated
 `data/grafana-admin-password` file (0600); it is never embedded in configuration
 or printed by setup. Its container copy is owned by UID472 and mode0400.
 
-The AWS override replaces the app's binding with port80 on all interfaces. It
-keeps both monitoring ports on loopback; use the documented SSM tunnel to view
-Grafana. No external alert delivery or HTTPS endpoint is configured here.
+The AWS override replaces the app's binding with port80 on all interfaces.
+Terraform's optional `grafana_cidr` opens only port3001 and sets Grafana's host
+binding. The deployed course demo opts into a public anonymous Viewer dashboard;
+the default remains private. Prometheus always stays on loopback. AWS Grafana
+hides the login form and disables basic authentication, sign-up and viewer edits.
+No external alert delivery or HTTPS endpoint is configured here. Current links
+and actual verification evidence are in [the deployment record](../docs/DEPLOYMENT.md).
 
 ## Metrics and interpretation
 
@@ -38,8 +42,8 @@ receiver, so this is a configured detection rule, not a claim of delivered alert
 ## Validation
 
 Run `make check-config` for Python/static and Compose validation. Run
-`make check` against the live Docker stack; it creates one actual seeded round,
-checks the counter increment, confirms the Prometheus app target is up, and
+`make check` against the live Docker stack; it prepares seeded market batches,
+checks their counter increment, confirms the Prometheus app target is up, and
 reads Grafana dashboard permissions without credentials.
 
 Validate Prometheus syntax and the alert's timing:
@@ -53,5 +57,11 @@ docker run --rm --entrypoint /bin/promtool \
 ```
 
 The GitHub workflow runs tests, configuration validation, an image build and a
-container smoke. It does not publish an image or deploy AWS. Until the user
-pushes and observes a run, the workflow is configured, not remotely verified.
+container/browser smoke. It does not publish an image or deploy AWS. Completed
+results are visible in [GitHub Actions](https://github.com/Jijibean/trading-bot-arena/actions).
+
+`scripts/check_aws_monitoring.py` verifies live monitoring without AWS credentials:
+it matches the app's process-start metric to the scraped process, prepares one
+synthetic market batch, waits for its counter to appear in Prometheus through
+Grafana, checks the availability rule and confirms anonymous save requests return
+401/403. It saves timestamped JSON evidence with `--report`.

@@ -4,9 +4,9 @@
 
 BotArena is a small learning lab for Python trading rules. **Home** introduces the idea, **Workspace** contains the code editor and test results, and **Guide** explains exactly what the simulator does. A learner edits a `decide(prices, position, state)` function, tests it on generated prices, and compares its return with buy-and-hold. The product uses synthetic data and places no real trades.
 
-**AWS submission URL:** [BotArena](http://44.201.52.242), verified December 7, 2026. [DEPLOYMENT.md](DEPLOYMENT.md) records the deployed host and cleanup commands. The same FastAPI application, Prometheus and Grafana run locally and on one AWS EC2 instance through Docker Compose.
+**AWS submission URL:** [BotArena](http://100.58.225.61), verified December 7, 2026. [DEPLOYMENT.md](DEPLOYMENT.md) records the deployed host and cleanup commands. The same FastAPI application, Prometheus and Grafana run locally and on one AWS EC2 instance through Docker Compose.
 
-The application stays small so the main engineering work is reproducible environments, deployment and observability. Five core configured topics satisfy the requirement for at least four distinct tools or practices.
+The application stays small so the main engineering work is reproducible environments, deployment and observability. Five core configured topics satisfy the requirement for at least four distinct tools or practices; CI and the Makefile provide two additional practices.
 
 | DevOps pillar | What demonstrates it |
 | --- | --- |
@@ -20,7 +20,7 @@ The Dockerfile packages FastAPI and exact Python dependencies on a digest-pinned
 
 ## 2. Docker Compose — Reproducibility and Portability
 
-Compose defines the application, Prometheus and Grafana together, including service networking, startup health dependencies, named volumes, secret-file handling and log rotation. An AWS override publishes app HTTP while leaving monitoring on loopback. Without Compose, multiple manual `docker run` commands would need matching ports, volumes and networking every time, making environments inconsistent. Shell scripts or Kubernetes were alternatives; Compose fits this single-host project. Evidence: [compose.yaml](../compose.yaml), [compose.aws.yaml](../compose.aws.yaml). [Compose application model](https://docs.docker.com/compose/intro/compose-application-model/).
+Compose defines the application, Prometheus and Grafana together, including service networking, startup health dependencies, named volumes, secret-file handling and log rotation. An AWS override publishes app HTTP and optionally the read-only Grafana dashboard while keeping Prometheus private. Without Compose, multiple manual `docker run` commands would need matching ports, volumes and networking every time, making environments inconsistent. Shell scripts or Kubernetes were alternatives; Compose fits this single-host project. Evidence: [compose.yaml](../compose.yaml), [compose.aws.yaml](../compose.aws.yaml). [Compose application model](https://docs.docker.com/compose/intro/compose-application-model/).
 
 ## 3. Terraform — Reproducibility and Portability
 
@@ -34,9 +34,15 @@ Prometheus scrapes real HTTP metrics and market-data preparation counts and dura
 
 The datasource and dashboard are provisioned from files, with panels for availability, requests, market preparation, memory and existing simulation activity. Anonymous access is read only, and the admin password is generated privately. Without provisioning, dashboards and queries would be recreated by hand after installation, risking lost or inconsistent monitoring. Prometheus's expression browser or CloudWatch dashboards were alternatives. Evidence: [Grafana configuration](../monitoring/grafana/). [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/).
 
-## Supporting developer experience and validation
+## 6. GitHub Actions CI — Reproducibility and Portability
 
-The Makefile exposes setup, startup and verification commands. GitHub Actions defines unit tests, an editor rebuild from pinned npm dependencies, browser-runtime checksum validation, an image build from the exact release archive, container checks and a real browser workflow. This replaces a manual testing checklist with repeatable commands; another CI provider was an alternative. The workflow runs on pushes and pull requests; its results are recorded in the repository Actions tab.
+GitHub Actions rebuilds and checks the project on a clean Ubuntu runner for every push and pull request. The workflow installs pinned dependencies, rebuilds the editor from the npm lockfile, verifies the bundled Python runtime's checksums, runs Python tests, validates Compose and Prometheus configuration, and tests the alert rule with `promtool`. It packages the release, builds its Docker image, checks the container's health, market data and metrics, and drives Chromium through the Workspace. Reports and the release checksum are saved as downloadable artifacts; concurrency settings cancel outdated runs on the same branch. CI and Terraform use the same allowlisted packaging process, so these checks exercise Linux container startup beyond a developer's Mac. The actual AWS archive checksum and live checks are recorded separately; CI does not deploy AWS. Without CI, someone must remember every check, and architecture or dependency differences can surface only after deployment. Manual testing, GitLab CI and CircleCI were alternatives; GitHub Actions uses the existing GitHub repository. Evidence: [ci.yml](../.github/workflows/ci.yml), [Actions runs](https://github.com/Jijibean/trading-bot-arena/actions), [GitHub Actions documentation](https://docs.github.com/actions).
+
+## 7. Makefile — Reproducibility and Portability
+
+The Makefile provides shared commands for dependency setup, local startup, the Compose stack, packaging and validation. Without it, each developer must copy a sequence of installation and startup commands, increasing setup mistakes and differences between machines. A Taskfile or shell-script entry point was an alternative. `make up` uses the same Compose configuration on the Mac and Linux host. Evidence: [Makefile](../Makefile).
+
+## Validation
 
 The Python suite has 144 passing tests. Browser checks exercise real edited Python, all starter strategies, robustness and daily tests, local draft recovery, syntax diagnostics, Stop, downloads and responsive layouts. Native and browser numerical comparisons check portability. [VALIDATION.md](../VALIDATION.md) records the completed checks and evidence.
 
@@ -44,8 +50,8 @@ The Python suite has 144 passing tests. Browser checks exercise real edited Pyth
 
 The server generates 2,000 price ticks per sample. The browser runs the edited Python in a disposable worker using bundled Pyodide. At each tick, the bot sees only earlier prices and returns a target position; trades fill at the next tick, include a 2 bps fee, and respect position and risk limits. The Guide explains the accounting, benchmark and simplified assumptions.
 
-Open Workspace, run an example, then change it to return `0` and observe a zero-return bot. Restore the example and try the 20-market test and UTC daily challenge. Navigate to Guide to explain the results. Separately, run `make up`, make a request to the Docker app at port 8780, and inspect local Grafana at port 3001 to see the server metrics change.
+Open the AWS Workspace, run an example, then change it to return `0` and observe a zero-return bot. Restore the example and try the 20-market test and UTC daily challenge. Navigate to Guide to explain the results. Open the [AWS Grafana dashboard](http://100.58.225.61:3001/d/arena-course) without logging in and inspect availability, HTTP traffic and market-preparation counters. The [verification report](evidence/aws-monitoring-verification.json) matches the scraped process to the AWS app, observes a real market counter increment, and records 403 responses for anonymous dashboard and datasource writes. [Dashboard screenshots](evidence/aws-grafana-overview.png) provide a dated record alongside the live link. Existing preset-API panels can show no data when those endpoints have not been used; they do not count browser-side bot execution.
 
 ## Deployment limits and cleanup
 
-Only app HTTP is public. Cloud monitoring binds loopback; the student's SSM management permissions are restricted, so the local dashboard is used for demonstration. No TLS, high availability, centralized logging or external alert delivery is claimed. The instance and its data are disposable. AWS charges continue until teardown; [DEPLOYMENT.md](DEPLOYMENT.md) provides the verified address, operating commands and cleanup procedure.
+App HTTP and the anonymous read-only Grafana dashboard are public. Prometheus and host management remain private; restricted SSM access does not prevent dashboard verification. No TLS, high availability, centralized logging or external alert delivery is claimed. The instance and its data are disposable. AWS charges continue until teardown; [DEPLOYMENT.md](DEPLOYMENT.md) provides the verified addresses, operating commands and cleanup procedure. The [rubric check](CIS_1912_RUBRIC_CHECK.md) maps the submitted evidence to the assignment.

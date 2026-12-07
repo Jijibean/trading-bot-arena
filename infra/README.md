@@ -4,12 +4,12 @@ This directory prepares an AWS copy of the small Trading Bot Arena: the same Doc
 
 ## What Terraform creates
 
-- By default, one dedicated VPC, public subnet, Internet Gateway, route table and security group. If `existing_subnet_id` selects an existing public subnet, Terraform only reads that subnet/VPC and creates a new demo security group; it does not create or alter the existing VPC, gateway, routes or route associations. The only inbound rule is HTTP port 80, public by default for grading. There is no SSH rule or public monitoring port.
+- By default, one dedicated VPC, public subnet, Internet Gateway, route table and security group. If `existing_subnet_id` selects an existing public subnet, Terraform only reads that subnet/VPC and creates a new demo security group; it does not create or alter the existing VPC, gateway, routes or route associations. HTTP port 80 is public by default for grading. Optional `grafana_cidr` ingress permits read-only dashboard access on port 3001; there is no SSH rule or public Prometheus port.
 - One Amazon Linux 2023 x86_64 `t3.small` with standard CPU credits, IMDSv2 required, metadata hop limit1, and an encrypted 16 GB gp3 root volume. Containers do not need AWS credentials; the host uses its instance profile for bootstrap and SSM.
 - One private S3 artifact bucket with public access blocked, ACLs disabled, AES256 server-side encryption and a TLS-only bucket policy. The EC2 role can `GetObject` only the exact content-addressed release object, alongside the AWS-managed `AmazonSSMManagedInstanceCore` policy for management. There are no static credentials on the instance.
 - A source archive uploaded before launch. Its SHA256 appears in the object key and is verified on the host before extraction. The same check protects the pinned Compose v2.40.3 and Buildx v0.19.3 plugin downloads. Buildx is installed explicitly because the Amazon Linux Docker package can bundle an older incompatible version.
 
-The host installs Docker and compatible pinned build plugins, starts SSM, downloads and verifies the archive, generates the Grafana admin password into a root-owned 0600 file, and runs `compose.yaml` plus `compose.aws.yaml` under systemd. The Compose init helper copies the password into a private volume readable by Grafana's nonroot service account. Neither the password nor AWS access keys appear in Terraform variables, state, user data or source archives. Prometheus and Grafana bind host loopback only; app port 80 is the public demo.
+The host installs Docker and compatible pinned build plugins, starts SSM, downloads and verifies the archive, generates the Grafana admin password into a root-owned 0600 file, and runs `compose.yaml` plus `compose.aws.yaml` under systemd. The Compose init helper copies the password into a private volume readable by Grafana's nonroot service account. Neither the password nor AWS access keys appear in Terraform variables, state, user data or source archives. Prometheus binds host loopback only. Grafana defaults to loopback; setting `grafana_cidr` both opens its security-group rule and sets `GRAFANA_BIND_ADDRESS=0.0.0.0` in the service. Anonymous access remains Viewer, and the AWS override disables basic authentication and hides the login form.
 
 An existing subnet must already have Internet Gateway routing and working VPC DNS; the demo instance explicitly requests its own public IPv4 address. This option addresses a full VPC quota without changing unrelated networking. DNS egress is derived from the selected VPC's CIDR. Only the IAM instance profile uses the `aws.untagged` provider alias, avoiding `TagInstanceProfile` in student accounts that allow profile creation but deny profile tagging. The alias retains the same region/account guard and grants no additional permissions; all other resources retain course tags.
 
@@ -46,7 +46,7 @@ The AWS wrapper adds Homebrew's expat library path only for its own macOS proces
 ./scripts/aws_deploy.sh verify
 ```
 
-`plan` packages the source and saves a local 0600 plan; it does not apply it. Only an explicit `apply` invocation submits the reviewed saved plan. `verify` attempts SSM inspection, checks public `/healthz`, runs single,20-market and daily experiments, and confirms real metrics. If SSM inspection is denied, it reports private management as unverified and continues with independent public checks. It saves actual results under `artifacts/aws-health.json`, `aws-feature-tests.json` and `aws-metrics.prom`.
+`plan` packages the source and saves a local 0600 plan; it does not apply it. Only an explicit `apply` invocation submits the reviewed saved plan. `verify` attempts SSM inspection, checks public `/healthz`, prepares single/20-market/daily market batches, and confirms real metrics. If SSM inspection is denied, it reports private management as unverified and continues with independent public checks. It saves actual results under `artifacts/aws-health.json`, `aws-workspace-checks.json` and `aws-metrics.prom`. The separate monitoring check below verifies Grafana's scrape and permissions.
 
 Outputs include `app_url`, `instance_id`, `region`, the resolved `ami_id`, account ID and artifact SHA256. The default AMI is resolved from AWS's public AL2023 SSM parameter at plan time. To replay the same OS image, copy the resolved AMI into `infra/terraform.tfvars` using `terraform.tfvars.example`; the selected AMI must exist in the deployment region. OS packages are installed from that AMI's repositories. [AL2023 image selection](https://docs.aws.amazon.com/linux/al2023/ug/ec2.html).
 
@@ -63,6 +63,19 @@ Review generated permissions with the account administrator; the generation comm
 
 ## Monitoring and troubleshooting
 
+For public read-only grading, set `grafana_cidr = "0.0.0.0/0"` in your private tfvars, then review and apply a new plan. Use a `/32` instead to restrict access, or `null` for private access. Terraform outputs `grafana_url`; the current URL and live evidence are recorded in [DEPLOYMENT.md](../docs/DEPLOYMENT.md). Prometheus stays private in all modes. Public Grafana offers anonymous dashboard and metric-query access, not dashboard or datasource administration. No credentials need to cross this HTTP-only demo connection.
+
+Verify that Grafana is observing the actual app and rejects anonymous writes:
+
+```bash
+.venv/bin/python scripts/check_aws_monitoring.py \
+  --app-url "$(terraform -chdir=infra output -raw app_url)" \
+  --grafana-url "$(terraform -chdir=infra output -raw app_url):3001" \
+  --report artifacts/aws-monitoring-verification.json
+```
+
+The check generates one synthetic market batch and waits for its counter to be scraped. It also matches the app's process-start metric, checks target/alert health, and requires dashboard and datasource save requests to return 401/403.
+
 Install the local [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) before opening tunnels:
 
 ```bash
@@ -73,7 +86,7 @@ Install the local [Session Manager plugin](https://docs.aws.amazon.com/systems-m
 
 Keep the tunnel process running while viewing the dashboard. Grafana's provisioned anonymous Viewer cannot edit dashboards; no admin password is needed to view it. To inspect bootstrap, use the SSM shell and run `sudo journalctl -u arena-compose.service`, `sudo tail -n80 /var/log/cloud-init-output.log`, and `sudo docker compose --project-directory /opt/arena --project-name arena -f /opt/arena/compose.yaml -f /opt/arena/compose.aws.yaml ps`. Do not print or copy the Grafana password into logs. [Session Manager port forwarding](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding).
 
-The deployed student's IAM user cannot inspect SSM status or send commands, so these management paths have not been verified for that user. No extra IAM grants were added. Cloud-init sends service health results to the EC2 console; `ec2 get-console-output --instance-id INSTANCE_ID --latest` provides independent bootstrap evidence. The local Grafana dashboard remains available without cloud management permissions. The verified deployment record is in [../docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
+The deployed student's IAM user cannot inspect SSM status, start sessions or send commands, so these management paths have not been verified for that user. No extra IAM grants were added. Public Grafana verification does not require SSM. Cloud-init also sends service health results to the EC2 console; `ec2 get-console-output --instance-id INSTANCE_ID --latest` provides independent bootstrap evidence. The verified deployment record is in [../docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 ## Cost, data and teardown
 

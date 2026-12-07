@@ -17,6 +17,11 @@ output "region" {
   value = var.aws_region
 }
 
+output "grafana_url" {
+  description = "Read-only Grafana when grafana_cidr enables ingress; null when private."
+  value       = var.grafana_cidr == null ? null : "http://${aws_instance.demo.public_ip}:3001/d/arena-course"
+}
+
 output "ami_id" {
   description = "Record this AMI ID in tfvars for an exact OS-image replay."
   value       = aws_instance.demo.ami
