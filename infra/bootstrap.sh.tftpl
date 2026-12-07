@@ -1,0 +1,80 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+# First-boot provisioning only. No secret is provided through Terraform or IMDS.
+dnf install -y docker awscli-2 tar gzip openssl
+systemctl enable --now docker
+systemctl enable --now amazon-ssm-agent
+
+install -d -m 0755 /usr/local/lib/docker/cli-plugins
+curl --fail --location --retry 5 --proto '=https' --tlsv1.2 \
+  'https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64' \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+printf '%s  %s\n' '${compose_sha256}' /usr/local/lib/docker/cli-plugins/docker-compose | sha256sum --check --strict
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+docker compose version
+curl --fail --location --retry 5 --proto '=https' --tlsv1.2 \
+  'https://github.com/docker/buildx/releases/download/${buildx_version}/buildx-${buildx_version}.linux-amd64' \
+  -o /usr/local/lib/docker/cli-plugins/docker-buildx
+printf '%s  %s\n' '${buildx_sha256}' /usr/local/lib/docker/cli-plugins/docker-buildx | sha256sum --check --strict
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-buildx
+docker buildx version
+
+install -d -m 0755 /opt/arena
+artifact=/var/tmp/arena-course.tar.gz
+# IAM role propagation can lag instance creation. Retry only the exact release.
+downloaded=0
+for attempt in $(seq 1 18); do
+  if aws --region '${region}' s3api get-object \
+      --bucket '${artifact_bucket}' --key '${artifact_key}' "$artifact" >/dev/null; then
+    downloaded=1
+    break
+  fi
+  sleep 5
+done
+test "$downloaded" = 1
+printf '%s  %s\n' '${artifact_sha256}' "$artifact" | sha256sum --check --strict
+umask 022
+tar -xzf "$artifact" -C /opt/arena --no-same-owner
+umask 077
+rm -f "$artifact"
+
+install -d -m 0700 /opt/arena/data
+if ! test -s /opt/arena/data/grafana-admin-password; then
+  openssl rand -hex 32 > /opt/arena/data/grafana-admin-password
+fi
+chmod 0600 /opt/arena/data/grafana-admin-password
+# Compose's short-lived init service copies this file into a secret volume
+# readable by Grafana UID472. The host file remains root-owned and private.
+
+cat > /etc/systemd/system/arena-compose.service <<'UNIT'
+[Unit]
+Description=CIS1912 Trading Bot Arena and monitoring
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/arena
+Environment=GRAFANA_PASSWORD_FILE=/opt/arena/data/grafana-admin-password
+StandardOutput=journal+console
+StandardError=journal+console
+ExecStart=/usr/bin/docker compose --project-name arena -f compose.yaml -f compose.aws.yaml up -d --build --wait --wait-timeout 300 --remove-orphans
+ExecStop=/usr/bin/docker compose --project-name arena -f compose.yaml -f compose.aws.yaml down
+TimeoutStartSec=900
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now arena-compose.service
+curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 5 --max-time 5 http://127.0.0.1/healthz
+printf '\nGrafana health: '
+curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3001/api/health
+printf '\nPrometheus readiness: '
+curl --fail --silent --show-error --max-time 5 http://127.0.0.1:9091/-/ready

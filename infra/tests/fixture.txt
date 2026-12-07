@@ -1,0 +1,1 @@
+Local Terraform mock-plan fixture. Not an application archive and never deployed.

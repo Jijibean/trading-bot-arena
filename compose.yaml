@@ -1,0 +1,138 @@
+name: trading-bot-arena
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    image: trading-bot-arena:course-local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "10001:10001"
+    environment:
+      ARENA_MODE: public
+      ROUND_INTERVAL_SECONDS: "0"
+      DATABASE_URL: sqlite:////app/data/arena.db
+    ports:
+      - "127.0.0.1:${APP_PORT:-8780}:8000"
+    volumes:
+      - app-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    user: "65534:65534"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9091}:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, /bin/wget, -q, -O, /dev/null, http://127.0.0.1:9090/-/ready]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    logging: *logging
+
+  # File-based Compose secrets preserve host ownership. This one-shot helper
+  # exposes a copy to Grafana UID472 without weakening the 0600 source file.
+  grafana-secret-init:
+    image: grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8
+    user: "0:0"
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        umask 077
+        cp /source/grafana_admin_password /output/grafana_admin_password
+        chmod 0400 /output/grafana_admin_password
+        chown 472:472 /output/grafana_admin_password
+    secrets:
+      - source: grafana_admin_password
+        target: /source/grafana_admin_password
+    volumes:
+      - grafana-secret:/output
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8
+    user: "472:472"
+    environment:
+      GF_SECURITY_ADMIN_USER: arena-admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_VIEWERS_CAN_EDIT: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_LOG_MODE: console
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - grafana-secret:/run/secrets:ro
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      grafana-secret-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, /usr/bin/wget, -q, -O, /dev/null, http://127.0.0.1:3000/api/health]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 25s
+    restart: unless-stopped
+    logging: *logging
+
+secrets:
+  grafana_admin_password:
+    file: ${GRAFANA_PASSWORD_FILE:-./data/grafana-admin-password}
+
+volumes:
+  app-data:
+  prometheus-data:
+  grafana-data:
+  grafana-secret:

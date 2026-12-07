@@ -1,0 +1,11 @@
+groups:
+  - name: arena-availability
+    rules:
+      - alert: ArenaUnavailable
+        expr: up{job="arena"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Trading Bot Arena is unavailable
+          description: Prometheus has been unable to scrape the Arena app for at least one minute. Check the app healthcheck and Docker logs.

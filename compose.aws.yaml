@@ -1,0 +1,6 @@
+# Use only on EC2: monitor ports remain loopback-only.
+# !override requires Docker Compose >=2.24.4; bootstrap pins a newer version.
+services:
+  app:
+    ports: !override
+      - "0.0.0.0:80:8000"

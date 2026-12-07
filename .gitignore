@@ -15,3 +15,11 @@ venv/
 .vscode/
 .idea/
 *.db
+data/
+artifacts/
+.playwright/
+
+node_modules/
+
+# Local implementation notes
+COURSE_PLAN.md

@@ -1,0 +1,20 @@
+# Core strategy tester only. Browser and test tooling are excluded.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.165.2
+h11==0.16.0
+idna==3.21
+numpy==2.1.3
+opentelemetry-api==1.46.1
+pydantic==2.14.4
+pydantic-core==2.50.5
+prometheus-client==0.26.0
+sqlalchemy==2.0.36
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+uvicorn==0.32.1
+# SQLAlchemy needs greenlet on Linux/CPython 3.12 (not on this Mac's arm64 wheel).
+greenlet==3.3.0; platform_system == "Linux"

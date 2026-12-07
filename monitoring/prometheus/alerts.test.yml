@@ -1,0 +1,32 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 5s
+tests:
+  - name: Require a full minute of failed scrapes
+    interval: 5s
+    input_series:
+      - series: up{job="arena",instance="app:8000"}
+        values: 0x24
+    alert_rule_test:
+      - eval_time: 55s
+        alertname: ArenaUnavailable
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ArenaUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: arena
+              instance: app:8000
+              severity: warning
+            exp_annotations:
+              summary: Trading Bot Arena is unavailable
+              description: Prometheus has been unable to scrape the Arena app for at least one minute. Check the app healthcheck and Docker logs.
+  - name: Healthy scrapes do not alert
+    interval: 5s
+    input_series:
+      - series: up{job="arena",instance="app:8000"}
+        values: 1x24
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ArenaUnavailable
+        exp_alerts: []

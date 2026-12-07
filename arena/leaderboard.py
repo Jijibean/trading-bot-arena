@@ -1,6 +1,8 @@
 from .simulator import price_path, run_bot
 from .sandbox import SandboxError, run_bot_code
 from .strategies import STRATEGIES, RiskParams
+from .metrics import record_round
+import time
 
 HOUSE_BOTS = [
     {"name": "HouseMomentum", "owner": "arena", "strategy": "momentum", "params": {}},
@@ -28,7 +30,7 @@ def backtest(strategy: str, raw_params: dict, prices, code: str | None = None) -
         raise ValueError(f"Unknown strategy: {strategy}")
     params_cls, decide = STRATEGIES[strategy]
     params = params_cls(**raw_params)
-    return run_bot(decide, params, prices)
+    return run_bot(decide, params, prices, halt_on_drawdown=strategy != "buy_and_hold")
 
 
 def failed_result(error: str) -> dict:
@@ -44,6 +46,7 @@ def failed_result(error: str) -> dict:
 
 
 def run_round(seed: int, bots: list[dict]) -> list[dict]:
+    started = time.perf_counter()
     prices = price_path(seed)
     results = []
     for bot in bots:
@@ -62,4 +65,5 @@ def run_round(seed: int, bots: list[dict]) -> list[dict]:
     results.sort(key=lambda r: ("error" in r, -r["sharpe"]))
     for rank, r in enumerate(results, start=1):
         r["rank"] = rank
+    record_round(results, time.perf_counter()-started)
     return results

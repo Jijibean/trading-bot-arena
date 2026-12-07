@@ -1,0 +1,79 @@
+name: Course application checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: course-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-runtime.txt
+            requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Build pinned editor and verify bundled Python
+        run: |
+          npm ci
+          npm run build:editor
+          python scripts/vendor_python.py
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Install browser checks
+        run: |
+          python -m pip install playwright==1.65.3
+          python -m playwright install --with-deps chromium
+      - name: Python tests
+        run: python -m pytest -q
+      - name: Validate monitoring and compose files
+        run: |
+          make setup
+          python scripts/check_stack.py --static
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.aws.yaml config --quiet
+          docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring/prometheus:/tests:ro" prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996 test rules /tests/alerts.test.yml
+      - name: Package and build the actual course release
+        run: |
+          python scripts/package_course.py
+          release_dir="$(mktemp -d)"
+          # Match the explicit source-directory mode used by AWS bootstrap.
+          (umask 022; tar -xzf artifacts/arena-course.tar.gz -C "$release_dir")
+          docker build --tag trading-bot-arena:ci "$release_dir"
+      - name: Container workspace, market data and metrics smoke
+        run: |
+          docker run --detach --name arena-course-ci --publish 127.0.0.1:8780:8000 trading-bot-arena:ci
+          python scripts/check_stack.py --app-only --app-url http://127.0.0.1:8780 --report artifacts/container-smoke.json
+      - name: Real browser Python editor workflow
+        run: python scripts/smoke_course.py --url http://127.0.0.1:8780 --public
+      - name: Save reproducibility evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-release-evidence
+          path: |
+            artifacts/container-smoke.json
+            artifacts/learning-browser-validation.json
+            artifacts/arena-course.tar.gz.sha256
+      - name: Container logs
+        if: always()
+        run: docker logs arena-course-ci || true
+      - name: Stop CI container
+        if: always()
+        run: docker rm --force arena-course-ci || true

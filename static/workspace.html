@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <title>Workspace · BotArena</title>
+</head>
+<body class="page-workspace">
+  <a href="#main" class="skip-link">Skip to workspace</a>
+  <header class="app-header">
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="/workspace" class="nav-active" aria-current="page">Workspace</a>
+      <a href="/guide">Guide</a>
+      <span class="header-spacer"></span>
+      <span class="demo-label">Simulation only</span>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="intro-title">
+      <div><h1 id="intro-title">Workspace</h1><p>Edit a Python rule, test it on a generated market, and compare it with buy-and-hold. <a href="/guide">Read the guide</a> for a walkthrough.</p></div>
+    </section>
+
+    <div class="workspace-layout" id="workspace">
+      <div class="workspace-main">
+        <section class="panel editor-panel" aria-labelledby="editor-heading">
+          <div class="panel-heading"><h2 id="editor-heading">Bot editor</h2><span class="heading-meta">Python</span></div>
+          <div class="editor-controls">
+            <div class="starter-control"><label for="strategy">Start from an example</label><select id="strategy" disabled><option value="">Loading examples…</option></select></div>
+            <p id="strategy-note">Each bot is a small function that decides how many shares to hold.</p>
+          </div>
+          <div class="file-toolbar"><span class="file-name"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h7l4 4v12H5zM12 2v5h4"/></svg>bot.py<span class="file-dot" id="file-dot" hidden></span></span><span id="draft-status" role="status">Draft stays on this device</span><button class="text-button" type="button" id="reset-code" disabled>Reset example</button><button class="icon-button" type="button" id="download-code" aria-label="Download bot.py" title="Download bot.py" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg></button></div>
+          <div class="code-editor" id="code-editor" aria-label="Python bot editor"></div>
+          <div class="editor-caption"><span><strong>decide(prices, position, state)</strong> → shares to hold</span><span class="keyboard-hint"><kbd>⌘</kbd> / <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run</span></div>
+          <form id="tester" class="test-controls">
+            <div class="test-selects"><div><label for="market">Market</label><select id="market"><option value="bull">Bull · rising trend</option><option value="bear">Bear · falling trend</option><option value="sideways">Sideways · no clear trend</option></select></div><div><label for="test-kind">Test</label><select id="test-kind"><option value="single">Single market</option><option value="robustness">Robustness · 20 markets</option><option value="daily">Daily challenge</option></select></div></div>
+            <div class="run-controls"><button class="primary-button" id="run" type="submit" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 3 11 7-11 7z"/></svg><span id="run-label">Run bot</span></button><button class="secondary-button" id="stop" type="button" disabled>Stop</button></div>
+            <p id="test-note">Same seed, same market. Change one rule and compare the result.</p>
+          </form>
+          <div class="execution-status" id="execution-status" role="status"><span class="status-dot"></span><span id="execution-label">Preparing the workspace…</span><span id="runtime-label">Python runs in your browser</span></div>
+          <p class="error-message" id="error" role="alert" hidden></p>
+        </section>
+
+        <section class="panel results-panel" id="results-panel" aria-labelledby="results-heading">
+          <div class="panel-heading"><h2 id="results-heading">Test results</h2><span class="heading-meta" id="result-context">No test yet</span></div>
+          <div id="result-empty" class="empty-state"><strong>Your idea, measured.</strong><p>Run the example first. Then change a number in the code and run it again.</p><span>The bot trades synthetic prices. Nothing is bought or sold in the real world.</span></div>
+          <div id="result" hidden>
+            <div class="result-stats"><div><span>Your bot</span><strong id="strategy-return">—</strong></div><div><span>Buy &amp; hold</span><strong id="benchmark-return">—</strong></div><div><span id="third-stat-label">Difference</span><strong id="difference-return">—</strong></div></div>
+            <p id="result-title" class="result-title"></p><p id="comparison" class="comparison" role="status" aria-live="polite"></p><p id="risk-note" class="risk-note" hidden></p>
+            <div class="chart-wrapper" id="chart-wrapper" hidden><div class="chart-heading"><span id="chart-title">Account value · starts at 100</span><span class="chart-legend"><span class="bot-legend">Your bot</span><span class="benchmark-legend">Buy &amp; hold</span></span></div><svg id="result-chart" viewBox="0 0 760 185" role="img" aria-label="Your bot and buy-and-hold account values across the test"></svg></div>
+            <div class="result-explainer"><strong>What am I looking at?</strong><p id="result-explanation"></p></div>
+          </div>
+          <details class="console-details"><summary>Run log <span id="console-count"></span></summary><pre id="run-console" aria-label="Python execution log">No output yet.</pre></details>
+        </section>
+      </div>
+
+    </div>
+    <footer><span>BotArena · a learning lab, not a brokerage</span><span>100-share limit · 2 bps trading fee · 20% drawdown stop</span></footer>
+  </main>
+
+  <noscript>This workspace needs JavaScript to edit and run Python.</noscript>
+  <script type="module" src="/static/arena.js"></script>
+</body>
+</html>

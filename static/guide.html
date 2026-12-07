@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <title>Guide · BotArena</title>
+</head>
+<body class="page-guide">
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="app-header">
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="/workspace">Workspace</a>
+      <a href="/guide" class="nav-active" aria-current="page">Guide</a>
+      <span class="header-spacer"></span>
+      <span class="demo-label">Simulation only</span>
+    </nav>
+  </header>
+  <main id="main" class="guide-page">
+    <header class="guide-page-intro"><h1>How the simulator works</h1><p>This is a coding experiment. You write rules for a pretend trading account, then see what those rules would have done on generated prices.</p></header>
+    <nav class="guide-contents" aria-label="Guide contents"><a href="#what-happens">The experiment</a><a href="#bot-function">Your bot</a><a href="#markets">Markets and tests</a><a href="#results">Reading results</a><a href="#limits">Rules and limits</a></nav>
+
+    <section id="what-happens" class="guide-block"><h2>1. What happens when you press Run</h2>
+      <ol><li><strong>The server generates prices.</strong> Each market has 2,000 price updates, called ticks. These are made-up prices, not historical stock data.</li><li><strong>Your browser runs the Python.</strong> The code in the editor is loaded into a separate worker. The server supplies market data; this workspace does not send your bot code to the server.</li><li><strong>Your bot chooses a position.</strong> At each tick, the simulator calls your function with the prices it has seen so far. The decision is filled at the next tick’s price, so the bot cannot trade on a price from the future.</li><li><strong>The simulator totals the outcome.</strong> It tracks the account, charges a trading fee, applies a risk stop, and compares the result with buy-and-hold on exactly the same prices.</li></ol>
+      <p>Start with an example. Run it once, change one number, and run the same market again. Keeping the market fixed helps you see what your change actually did.</p>
+    </section>
+
+    <section id="bot-function" class="guide-block"><h2>2. Your bot is one Python function</h2>
+      <pre class="guide-code"><code>def decide(prices, position, state):
+    if len(prices) &lt; 21:
+        return 0
+    if prices[-1] &gt; prices[-21]:
+        return 100
+    return 0</code></pre>
+      <p>This example waits for enough prices. It holds 100 shares when the latest known price is above the price 20 ticks earlier; otherwise it exits. This is a rule to experiment with, not a claim that it makes money.</p>
+      <div class="guide-table-scroll"><table class="guide-table"><thead><tr><th>Input</th><th>What it means</th></tr></thead><tbody><tr><td><code>prices</code></td><td>Earlier prices, oldest to newest. <code>prices[-1]</code> is the latest known price; future prices are not included.</td></tr><tr><td><code>position</code></td><td>The number of shares your bot currently holds.</td></tr><tr><td><code>state</code></td><td>A dictionary your bot can use to remember things between ticks. It starts fresh for every market.</td></tr></tbody></table></div>
+      <h3>Return the position you want to hold</h3><ul><li><code>100</code>: hold 100 shares long. A rise in price helps the account.</li><li><code>0</code>: exit and hold no shares.</li><li><code>-100</code>: hold a short position of 100 shares. A fall in price helps the account.</li></ul>
+      <p>This is a <strong>target position</strong>, not an order to buy more. Returning 100 twice keeps 100 shares; it does not buy 200. Smaller positions are allowed. Positions beyond 100 shares in either direction are clipped to that limit.</p>
+      <h3>The starting examples</h3><p><strong>Momentum</strong> follows recent price moves. <strong>Mean reversion</strong> bets that a price will move back toward its recent average. <strong>Breakout</strong> waits for a price to leave a recent range. Each is ordinary editable Python; selecting an example does not secretly override the code you write.</p>
+    </section>
+
+    <section id="markets" class="guide-block"><h2>3. Markets and test types</h2>
+      <p><strong>Bull</strong> markets have an upward tendency, <strong>bear</strong> markets have a downward tendency, and <strong>sideways</strong> markets move around an average. All include random movement. A bull market is not a promise that every tick rises.</p>
+      <div class="guide-table-scroll"><table class="guide-table"><thead><tr><th>Test</th><th>What runs</th></tr></thead><tbody><tr><td>Single market</td><td>One sample using seed 42. The same code, mode and seed reproduce the same result.</td></tr><tr><td>Robustness</td><td>20 independent markets using seeds 42–61. Your bot’s globals and state reset for each market. Results report median returns and how many samples beat buy-and-hold.</td></tr><tr><td>Daily challenge</td><td>The server uses the UTC date to select one seed and market mode for everyone. The market selector is locked. The challenge changes at midnight UTC.</td></tr></tbody></table></div>
+      <p>A seed is simply the number used to reproduce the random prices. Changing your computer’s timezone does not change the daily challenge. None of these tests is a forecast or a test on real historical prices.</p>
+    </section>
+
+    <section id="results" class="guide-block"><h2>4. What the results mean</h2>
+      <dl class="guide-definitions"><dt>Your bot’s return</dt><dd>Profit or loss divided by the starting account, shown as a percentage after trading fees. The account begins with enough capital for 100 shares at the first price: 10,000 simulated units when the starting price is 100.</dd><dt>Buy-and-hold</dt><dd>A comparison bot that buys 100 shares at its first available fill and stays invested. It uses the same prices and fees, but does not use your bot’s risk stop.</dd><dt>Difference</dt><dd>Your bot’s return minus the benchmark’s return, in percentage points. A 6% return versus 4% is a difference of 2 percentage points.</dd><dt>Median return</dt><dd>The middle outcome across the 20 independent runs, averaging the two middle values. The runs are not combined into one account or compounded together.</dd><dt>Win rate</dt><dd>The fraction of the 20 markets in which your return exceeded buy-and-hold. Ten wins out of 20 is 50%. Ties are counted separately.</dd><dt>Account chart</dt><dd>Each line starts at an index value of 100; an account up 5% ends at 105. For a 20-market test, the chart shows only the first market, as labeled—not the average of all 20.</dd></dl>
+      <p>A positive return can still be worse than buy-and-hold. A high win rate does not guarantee a higher median return. One favorable sample does not establish that a strategy is useful.</p>
+    </section>
+
+    <section id="limits" class="guide-block"><h2>5. Fees, risk stops and simplifications</h2>
+      <ul><li><strong>Trading fee:</strong> 2 basis points, or 0.02% of the value of shares traded, whenever the position changes. Trading 100 shares at a price of 100 costs 2 simulated units.</li><li><strong>Position limit:</strong> 100 shares long or short.</li><li><strong>Risk stop:</strong> a drop from the account’s best value greater than 20% of the starting capital closes the position and stops the bot for that market. With starting capital of 10,000, this is a drop of more than 2,000 from its best value.</li><li><strong>Benchmark treatment:</strong> buy-and-hold remains invested. A bot that always returns 100 can therefore diverge from the benchmark if its risk stop triggers.</li><li><strong>Execution limits:</strong> supported imports are <code>math</code> and <code>statistics</code>. File access, network access and installing packages are not part of the bot API. Stop terminates the worker; runs also have an execution timeout.</li></ul>
+      <p>The simulator leaves out market impact, realistic liquidity, borrowing costs and many other real trading conditions. These are generated prices and simplified accounting. The goal is to understand your rules, not to prove that they would work with real money.</p>
+    </section>
+
+    <section class="guide-block"><h2>6. A useful first experiment</h2><ol><li>Open Workspace, choose Momentum, and run the default code on a single bull market.</li><li>Find <code>lookback = 20</code> in the code and change it to 50.</li><li>Run the same market again. Compare both the return and the benchmark difference.</li><li>Try Robustness. Did the change help across 20 samples, or only one?</li><li>Change the market mode while keeping the code fixed. Write down why you think the result changed.</li></ol>
+      <p>Your draft is saved per example in this browser and origin. Navigation preserves it; another device or a different site address does not share it. Download <code>bot.py</code> to keep a portable copy. Syntax errors highlight their line, and <code>print()</code> output appears in the capped run log.</p>
+      <a class="primary-button" href="/workspace">Try it in the workspace</a>
+    </section>
+    <footer><span>BotArena · synthetic market learning lab</span><span>No real trades</span></footer>
+  </main>
+</body>
+</html>

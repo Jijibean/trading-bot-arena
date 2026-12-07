@@ -129,3 +129,16 @@ def get_round(round_id: int) -> dict | None:
     with Session(engine) as session:
         row = session.get(RoundRow, round_id)
         return row.to_dict() if row else None
+
+def status_counts() -> dict:
+    with Session(engine) as session:
+        return {"rounds": session.scalar(select(func.count()).select_from(RoundRow)),
+                "bots": session.scalar(select(func.count()).select_from(BotRow))}
+
+def ready() -> bool:
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False

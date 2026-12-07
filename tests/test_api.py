@@ -39,12 +39,12 @@ def test_round_returns_market_and_owner():
 
 
 def test_pages_load():
-    for path, text in [("/", "Leaderboard"), ("/how-it-works", "How it works"), ("/get-started", "Build a Bot")]:
+    for path, text in [("/", "A small lab for trading ideas."), ("/workspace", "Bot editor"), ("/guide", "How the simulator works"), ("/legacy", "Bot editor"), ("/how-it-works", "How the simulator works"), ("/get-started", "Bot editor")]:
         res = client.get(path)
         assert res.status_code == 200
         assert text in res.text
 
 
 def test_static_files_served():
-    for name in ["style.css", "common.js", "arena.js", "build.js", "how.js"]:
+    for name in ["style.css", "arena.js"]:
         assert client.get(f"/static/{name}").status_code == 200

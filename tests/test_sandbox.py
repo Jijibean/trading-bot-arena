@@ -101,6 +101,8 @@ def test_custom_bot_matches_same_strategy_built_in():
         "    return 100\n"
     )
     prices = price_path(9)
-    custom = backtest("custom", {}, prices, code)
-    built_in = backtest("buy_and_hold", {}, prices)
+    # The named benchmark is unrestricted; use a non-triggering risk limit
+    # to compare the custom decision loop with the same always-long behavior.
+    custom = backtest("custom", {"max_drawdown_pct": 100}, prices, code)
+    built_in = backtest("buy_and_hold", {"max_drawdown_pct": 100}, prices)
     assert custom == built_in

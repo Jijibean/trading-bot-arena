@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import secrets
+import os
 from datetime import datetime, timedelta, timezone
 
 from . import db
@@ -15,7 +16,10 @@ state = {"interval_seconds": 0, "next_round_at": None}
 def play_arena_round(seed: int | None = None) -> dict:
     if seed is None:
         seed = secrets.randbelow(1_000_000)
-    results = run_round(seed, HOUSE_BOTS + db.list_bots(include_code=True))
+    bots = db.list_bots(include_code=True)
+    if os.environ.get("ARENA_MODE") == "public":
+        bots = [bot for bot in bots if bot["strategy"] != "custom"]
+    results = run_round(seed, HOUSE_BOTS + bots)
     prices = price_path(seed)
     market_return_pct = (prices[-1] / prices[0] - 1) * 100
     saved = db.save_round(seed, market_return_pct, results)

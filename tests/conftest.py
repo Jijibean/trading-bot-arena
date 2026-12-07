@@ -11,5 +11,7 @@ from arena import db
 
 @pytest.fixture(autouse=True)
 def clean_db():
+    if db.engine is None:
+        db.init_db()
     db.reset_db()
     yield

@@ -27,7 +27,7 @@ def price_path(seed: int, n: int = 2000, start: float = 100.0,
 
 FEE_BPS = 2.0
 
-def run_bot(decide, params, prices) -> dict:
+def run_bot(decide, params, prices, *, halt_on_drawdown: bool = True) -> dict:
     prices = np.asarray(prices)
     capital = params.max_position * prices[0]  # money needed for a full position
     cash, pos, trades = 0.0, 0, 0
@@ -50,7 +50,7 @@ def run_bot(decide, params, prices) -> dict:
         equity[t] = cash + pos * px
         # Risk check: if we've lost too much from the peak, close out and stop.
         peak = max(peak, equity[t])
-        if not halted and (peak - equity[t]) / capital * 100 > params.max_drawdown_pct:
+        if halt_on_drawdown and not halted and (peak - equity[t]) / capital * 100 > params.max_drawdown_pct:
             cash += pos * px - abs(pos) * px * FEE_BPS / 1e4
             pos = 0
             halted = True

@@ -1,0 +1,42 @@
+{
+  "version": "0.29.3",
+  "license": "MPL-2.0; Python retains its standard-library licenses",
+  "source": "https://github.com/pyodide/pyodide/releases/tag/0.29.3",
+  "files": {
+    "pyodide.js": {
+      "bytes": 18597,
+      "sha256": "718d40f1c015dd25ec724cc8fc4e2325d6a45a92ae225121ff6953f224a16f72",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"
+    },
+    "pyodide.asm.js": {
+      "bytes": 1074322,
+      "sha256": "1263f02b5b26099b96112378156f242dd98b39a8201ba7765e5fe3d455c5ce91",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js"
+    },
+    "pyodide.asm.wasm": {
+      "bytes": 8647684,
+      "sha256": "e2f4ee75b325e35eb31bfb8c613d4dd5098f5502c156a97847686875b5025480",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm"
+    },
+    "python_stdlib.zip": {
+      "bytes": 2423989,
+      "sha256": "4298b6ee445cb724c3973437da47789752b9e6ff4e26619026b283ec801fc46b",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/python_stdlib.zip"
+    },
+    "pyodide-lock.json": {
+      "bytes": 120010,
+      "sha256": "3256ffc76388de0e37f4b34d42ab484268d1afc675179ff97b2a5bb14f84ccac",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide-lock.json"
+    },
+    "PYTHON-LICENSE.txt": {
+      "bytes": 13809,
+      "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.2/LICENSE"
+    },
+    "LICENSE": {
+      "bytes": 16725,
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "url": "https://raw.githubusercontent.com/pyodide/pyodide/0.29.3/LICENSE"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# Bundled upstream runtimes are generated assets.
+static/vendor/** linguist-vendored -whitespace
+static/vendor/pyodide/*.wasm binary
+static/vendor/pyodide/*.zip binary
