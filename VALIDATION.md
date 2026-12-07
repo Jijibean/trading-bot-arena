@@ -35,6 +35,6 @@ Latest ignored evidence: `artifacts/public-monitoring-pytest.log`, `public-monit
 
 ## CI and documentation
 
-GitHub Actions defines unit tests, pinned editor rebuild, Python asset checks, a package-based image build, container checks and the real browser workflow. Workflow results are recorded in the repository Actions tab. `docs/CIS_1912_WRITEUP.md` explains five core topics plus CI and the Makefile, with their pillars, problems and alternatives. `docs/CIS_1912_RUBRIC_CHECK.md` maps the full PDF requirements to evidence. `docs/DEPLOYMENT.md` records operations and cleanup.
+GitHub Actions defines unit tests, pinned editor rebuild, Python asset checks, a package-based image build, container checks and the real browser workflow. Workflow results are recorded in the repository Actions tab. `docs/CIS_1912_WRITEUP.md` explains five core topics plus CI and the Makefile, with their pillars, problems and alternatives. `docs/DEPLOYMENT.md` records operations and cleanup.
 
 Existing local databases are untouched. Browser drafts stay on that device/origin; download `bot.py` to retain a portable copy.

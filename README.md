@@ -75,7 +75,6 @@ Repeat the live monitoring check:
 ## Course deliverables
 
 - [DevOps writeup](docs/CIS_1912_WRITEUP.md).
-- [PDF rubric check](docs/CIS_1912_RUBRIC_CHECK.md).
 - [Verified AWS URL and teardown](docs/DEPLOYMENT.md).
 - [Validation evidence](VALIDATION.md).
 

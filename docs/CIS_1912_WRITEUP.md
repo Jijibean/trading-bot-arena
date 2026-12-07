@@ -54,4 +54,4 @@ Open the AWS Workspace, run an example, then change it to return `0` and observe
 
 ## Deployment limits and cleanup
 
-App HTTP and the anonymous read-only Grafana dashboard are public. Prometheus and host management remain private; restricted SSM access does not prevent dashboard verification. No TLS, high availability, centralized logging or external alert delivery is claimed. The instance and its data are disposable. AWS charges continue until teardown; [DEPLOYMENT.md](DEPLOYMENT.md) provides the verified addresses, operating commands and cleanup procedure. The [rubric check](CIS_1912_RUBRIC_CHECK.md) maps the submitted evidence to the assignment.
+App HTTP and the anonymous read-only Grafana dashboard are public. Prometheus and host management remain private; restricted SSM access does not prevent dashboard verification. No TLS, high availability, centralized logging or external alert delivery is claimed. The instance and its data are disposable. AWS charges continue until teardown; [DEPLOYMENT.md](DEPLOYMENT.md) provides the verified addresses, operating commands and cleanup procedure.
